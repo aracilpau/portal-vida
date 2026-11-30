@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Entreno</title>
+<link rel="stylesheet" href="../../diseno/base.css">
+<style>
+.cab { display: flex; flex-direction: column; gap: var(--e-1); }
+.dia-nav { display: flex; align-items: center; gap: var(--e-2); }
+.dia-nav h2 { flex: 1; font: 600 var(--t-titulo)/1.2 var(--letra-titulos); }
+.dia-nav h2::first-letter { text-transform: uppercase; }
+.flecha { width: var(--fila); height: var(--fila); border: 0; border-radius: 50%; background: var(--relleno); color: var(--acento); font-size: 22px; cursor: pointer; display: grid; place-items: center; }
+.flecha:disabled { opacity: .35; cursor: default; }
+
+/* Botones de tipo: cuadrícula como los atajos de iOS */
+.tipos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--e-3); }
+.tipo {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: var(--e-5);
+  min-height: 96px; padding: var(--e-3) var(--e-4); border: 0; border-radius: 16px; cursor: pointer;
+  background: var(--c); color: #fff; text-align: left; font-weight: 600; font-size: 16px;
+  transition: transform var(--rapido), opacity var(--rapido);
+}
+.tipo:active { transform: scale(.96); }
+.tipo svg { width: 28px; height: 28px; }
+.tipo small { display: block; font-weight: 400; font-size: var(--t-pie); opacity: .9; }
+
+.vacio { padding: var(--e-5) var(--e-4); text-align: center; color: var(--texto-2); }
+.cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e-3); }
+.cifras .tarjeta { display: flex; flex-direction: column; gap: 2px; }
+.cifras strong { font: 700 28px/1.1 var(--letra-titulos); font-variant-numeric: tabular-nums; }
+.cifras span { font-size: var(--t-pie); color: var(--texto-2); }
+.barras { display: flex; flex-direction: column; gap: var(--e-2); }
+.barra { display: grid; grid-template-columns: 90px 1fr 28px; gap: var(--e-3); align-items: center; font-size: 15px; }
+.barra i { display: block; height: 10px; border-radius: 5px; background: var(--c); min-width: 4px; }
+.barra b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.hoja label.pila { display: flex; flex-direction: column; gap: var(--e-2); font-size: var(--t-pie); color: var(--texto-2); font-weight: 600; text-transform: uppercase; letter-spacing: .02em; }
+.hoja .acciones { display: flex; gap: var(--e-3); }
+.hoja .acciones .boton { flex: 1; }
+</style>
+</head>
+<body>
+<main class="pantalla">
+  <header class="cab">
+    <p class="antetitulo" id="antetitulo">Entrenamiento</p>
+    <h1 class="titulo-grande">Entreno</h1>
+  </header>
+
+  <div class="dia-nav">
+    <button class="flecha" id="antes" type="button" aria-label="Día anterior">‹</button>
+    <h2 id="titulo-dia"></h2>
+    <button class="flecha" id="despues" type="button" aria-label="Día siguiente">›</button>
+  </div>
+
+  <section class="grupo" aria-labelledby="t-hecho">
+    <p class="antetitulo" id="t-hecho">Lo que has hecho</p>
+    <ul class="lista" id="hecho"></ul>
+  </section>
+
+  <section class="grupo" aria-labelledby="t-anadir">
+    <p class="antetitulo" id="t-anadir">Apuntar</p>
+    <div class="tipos" id="tipos"></div>
+  </section>
+
+  <section class="grupo" aria-labelledby="t-mes">
+    <p class="antetitulo" id="t-mes">Este mes</p>
+    <div class="cifras">
+      <div class="tarjeta"><strong id="c-semana">0</strong><span>días esta semana</span></div>
+      <div class="tarjeta"><strong id="c-mes">0</strong><span>días este mes</span></div>
+      <div class="tarjeta"><strong id="c-racha">0</strong><span>semanas seguidas</span></div>
+    </div>
+    <div class="tarjeta barras" id="barras"></div>
+  </section>
+
+  <section class="grupo" aria-labelledby="t-hist">
+    <p class="antetitulo" id="t-hist">Últimos entrenos</p>
+    <ul class="lista" id="historial"></ul>
+    <p class="pie" id="nota-guardado"></p>
+  </section>
+</main>
+
+<script src="../comun.js"></script>
+<script>
+const SVG = {
+  series: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7v10M3.5 9.5v5M18 7v10M20.5 9.5v5M6 12h12"/></svg>',
+  escalada: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 20 10 7l4 6 2-3 5 10Z"/><path d="m8.5 10 2 2 1.5-1.5"/></svg>',
+  tenis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6c3.4 3.4 3.4 9.4 0 12.8M18.4 5.6c-3.4 3.4-3.4 9.4 0 12.8"/></svg>',
+  padel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14.5 3.5a6 6 0 0 1 6 6c0 4-4 6.5-7 6.5L9 20.5 7.5 19 12 14.5c0-3 2.5-11 2.5-11Z" transform="translate(-2 0)"/><circle cx="14.5" cy="8.5" r=".6" fill="currentColor"/><circle cx="12" cy="11" r=".6" fill="currentColor"/><circle cx="15" cy="12" r=".6" fill="currentColor"/></svg>',
+  pierna: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3c-.5 4 0 7 1.5 9.5L10 20h6"/><path d="M14.5 3c.5 3.5.3 6.5-.8 9"/></svg>',
+  amrap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/><path d="M12 8v4l2.5 2"/></svg>',
+  otro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+};
+const TIPOS = [
+  { id: "pierna", nombre: "Pierna", sub: "Día de pierna", c: "#1F8A4C" },
+  { id: "amrap", nombre: "AMRAP", sub: "Rondas a tope", c: "#C2185B" },
+  { id: "series", nombre: "Series", sub: "Pecho, espalda, brazos…", c: "#2E7D6B" },
+  { id: "escalada", nombre: "Escalada", sub: "Bloque o vía", c: "#B4541A" },
+  { id: "tenis", nombre: "Tenis", sub: "Partido o clase", c: "#5A7A00" },
+  { id: "padel", nombre: "Pádel", sub: "Partido o clase", c: "#0B6E99" },
+  { id: "otro", nombre: "Otros", sub: "Escribe qué", c: "#636366" },
+];
+const ENFOQUES = ["Pecho", "Espalda", "Hombro", "Brazos", "Torso", "Full body", "Core"];
+const OTRO = TIPOS.find(t => t.id === "otro");
+const $ = id => document.getElementById(id);
+
+let datos = { dias: {} };
+let dia = Vida.hoy();
+
+function guardar() {
+  Vida.guardar("entreno", datos, () => Vida.aviso("No se ha podido guardar en el ordenador"));
+}
+
+function fila(e, k, conFecha) {
+  const t = TIPOS.find(x => x.id === e.tipo) || OTRO;
+  const extra = [e.min ? e.min + " min" : "", e.nota || ""].filter(Boolean).join(" · ");
+  return `<li><button class="fila" type="button" data-dia="${k}" data-id="${Vida.esc(e.id)}" style="--sangria:58px">
+    <span class="glifo" style="--c:${t.c}" aria-hidden="true">${SVG[t.id]}</span>
+    <span class="fila-texto"><span>${Vida.esc(Vida.nombreEntreno(e))}</span>${extra || conFecha ? `<small>${Vida.esc([conFecha ? Vida.relativa(k) : "", extra].filter(Boolean).join(" · "))}</small>` : ""}</span>
+    <span class="chevron" aria-hidden="true"></span></button></li>`;
+}
+
+function pintar() {
+  const hoy = Vida.hoy();
+  $("titulo-dia").textContent = dia === hoy ? "Hoy, " + Vida.bonita(dia, { day: "numeric", month: "long" }) : Vida.relativa(dia);
+  $("despues").disabled = dia >= hoy;
+  const lista = datos.dias[dia] || [];
+  $("hecho").innerHTML = lista.length ? lista.map(e => fila(e, dia)).join("")
+    : `<li class="vacio">${dia === hoy ? "Hoy aún no has apuntado nada." : "Ese día no apuntaste nada."}</li>`;
+
+  // Cifras
+  const conAlgo = k => (datos.dias[k] || []).length > 0;
+  const f = Vida.fecha(hoy), lunes = Vida.sumar(hoy, -((f.getDay() + 6) % 7));
+  let semana = 0; for (let i = 0; i < 7; i++) if (conAlgo(Vida.sumar(lunes, i))) semana++;
+  const mesPref = hoy.slice(0, 7);
+  const delMes = Object.keys(datos.dias).filter(k => k.startsWith(mesPref) && conAlgo(k));
+  let racha = 0, l = semana ? lunes : Vida.sumar(lunes, -7);
+  while (true) { let algo = false; for (let i = 0; i < 7; i++) if (conAlgo(Vida.sumar(l, i))) algo = true; if (!algo) break; racha++; l = Vida.sumar(l, -7); }
+  $("c-semana").textContent = semana; $("c-mes").textContent = delMes.length; $("c-racha").textContent = racha;
+  const cuenta = {}; delMes.forEach(k => datos.dias[k].forEach(e => cuenta[e.tipo] = (cuenta[e.tipo] || 0) + 1));
+  const max = Math.max(1, ...Object.values(cuenta));
+  $("barras").innerHTML = Object.keys(cuenta).length
+    ? TIPOS.filter(t => cuenta[t.id]).map(t => `<div class="barra"><span>${t.nombre}</span><i style="--c:${t.c};width:${cuenta[t.id] / max * 100}%"></i><b>${cuenta[t.id]}</b></div>`).join("")
+    : `<p class="secundario">Cuando apuntes entrenos este mes, verás aquí cuántos de cada tipo llevas.</p>`;
+
+  // Historial
+  const dias = Object.keys(datos.dias).filter(conAlgo).sort().reverse().slice(0, 20);
+  $("historial").innerHTML = dias.length ? dias.flatMap(k => datos.dias[k].map(e => fila(e, k, true))).join("")
+    : `<li class="vacio">Todavía no hay entrenos apuntados.</li>`;
+  $("antetitulo").textContent = semana ? `${semana} ${semana === 1 ? "día" : "días"} esta semana` : "Entrenamiento";
+}
+
+$("tipos").innerHTML = TIPOS.map(t => `<button class="tipo" type="button" data-tipo="${t.id}" style="--c:${t.c}">${SVG[t.id]}<span>${t.nombre}<small>${t.sub}</small></span></button>`).join("");
+$("tipos").addEventListener("click", e => { const b = e.target.closest("[data-tipo]"); if (b) abrirHoja({ tipo: b.dataset.tipo }, dia); });
+document.addEventListener("click", e => { const b = e.target.closest(".fila[data-id]"); if (!b) return; const x = (datos.dias[b.dataset.dia] || []).find(y => y.id === b.dataset.id); if (x) abrirHoja(x, b.dataset.dia); });
+$("antes").onclick = () => { dia = Vida.sumar(dia, -1); pintar(); };
+$("despues").onclick = () => { if (dia < Vida.hoy()) { dia = Vida.sumar(dia, 1); pintar(); } };
+
+/* Hoja para apuntar o cambiar un entreno */
+function cerrarHoja() { document.querySelectorAll(".velo,.hoja").forEach(n => n.remove()); }
+function abrirHoja(e, k) {
+  cerrarHoja();
+  const nuevo = !e.id, t = TIPOS.find(x => x.id === e.tipo);
+  const velo = document.createElement("div"); velo.className = "velo"; velo.onclick = cerrarHoja;
+  const h = document.createElement("form"); h.className = "hoja"; h.setAttribute("role", "dialog"); h.setAttribute("aria-label", t.nombre);
+  h.innerHTML = `
+    <div class="hoja-cab"><button class="boton texto" type="button" data-cerrar>Cancelar</button><h2>${t.nombre} · ${Vida.esc(Vida.relativa(k))}</h2><button class="boton texto" type="submit"><b>${nuevo ? "Añadir" : "Guardar"}</b></button></div>
+    ${e.tipo === "series" ? `<label class="pila">Qué has trabajado<div class="pastillas" id="enfoques">${ENFOQUES.map(x => `<button class="pastilla" type="button" aria-pressed="${(e.detalle || "").split(" + ").includes(x)}">${x}</button>`).join("")}</div></label>` : ""}
+    ${e.tipo === "otro" ? `<label class="pila">Qué has hecho<input class="campo" name="texto" required maxlength="60" placeholder="Correr, natación, yoga…" value="${Vida.esc(e.texto || "")}"></label>` : ""}
+    <label class="pila">Minutos (opcional)<input class="campo" name="min" type="number" inputmode="numeric" min="1" max="600" placeholder="60" value="${e.min || ""}"></label>
+    <label class="pila">Nota (opcional)<textarea class="campo" name="nota" maxlength="300" placeholder="Cómo fue, pesos, con quién…">${Vida.esc(e.nota || "")}</textarea></label>
+    ${nuevo ? "" : `<button class="boton peligro" type="button" data-borrar>Borrar este entreno</button>`}`;
+  document.body.append(velo, h);
+  h.querySelector("[data-cerrar]").onclick = cerrarHoja;
+  h.querySelector("#enfoques")?.addEventListener("click", ev => { const p = ev.target.closest(".pastilla"); if (p) p.setAttribute("aria-pressed", p.getAttribute("aria-pressed") !== "true"); });
+  (h.querySelector("[name=texto]") || h.querySelector(".pastilla") || h.querySelector("[name=min]")).focus();
+  h.querySelector("[data-borrar]")?.addEventListener("click", ev => {
+    const b = ev.currentTarget;
+    if (!b.dataset.seguro) { b.dataset.seguro = 1; b.textContent = "Toca otra vez para borrar"; return; }
+    datos.dias[k] = (datos.dias[k] || []).filter(x => x.id !== e.id); if (!datos.dias[k].length) delete datos.dias[k];
+    guardar(); cerrarHoja(); pintar(); Vida.aviso("Borrado");
+  });
+  h.onsubmit = ev => {
+    ev.preventDefault();
+    const f = new FormData(h);
+    const x = { id: e.id || "e" + Date.now(), tipo: e.tipo };
+    if (e.tipo === "series") { const sel = [...h.querySelectorAll('#enfoques [aria-pressed="true"]')].map(p => p.textContent); if (sel.length) x.detalle = sel.join(" + "); }
+    if (e.tipo === "otro") x.texto = String(f.get("texto") || "").trim() || "Otro";
+    const min = parseInt(f.get("min"), 10); if (min > 0) x.min = min;
+    const nota = String(f.get("nota") || "").trim(); if (nota) x.nota = nota;
+    const l = datos.dias[k] || [];
+    datos.dias[k] = nuevo ? [...l, x] : l.map(y => y.id === x.id ? x : y);
+    guardar(); cerrarHoja(); pintar(); Vida.aviso(nuevo ? "Apuntado" : "Guardado");
+  };
+}
+addEventListener("keydown", e => { if (e.key === "Escape") cerrarHoja(); });
+
+(async () => {
+  const r = await Vida.cargar("entreno");
+  datos = { dias: {}, ...r.datos };
+  $("nota-guardado").textContent = r.servidor ? "Se guarda en tu ordenador y en tu nube." : r.nube ? "Se guarda en tu nube: lo verás también en el PC." : "Se guarda en este dispositivo.";
+  pintar();
+})();
+pintar();
+</script>
+</body>
+</html>

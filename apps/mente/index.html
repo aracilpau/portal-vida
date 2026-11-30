@@ -1,0 +1,653 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Mente Despierta</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: una sola columna de cuaderno, cabecera con el día y la racha, cuatro pestañas (Hoy · Plan · Sueños · Lecturas) */
+:root{
+  --bg:#F2F3F7; --surface:#FFFFFF; --ink:#1B1E2E; --muted:#5B6077; --line:#DCDEE7;
+  --accent:#C7741A; --accent-ink:#8F4E0C; --accent-soft:#F6E6D2; --good:#2F7A57; --on-accent:#1B1E2E;
+  --f-display:"Gloock", "Georgia", serif;
+  --f-body:"Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11131D; --surface:#1A1D2B; --ink:#E7E8F0; --muted:#9A9EB4; --line:#2C3044;
+  --accent:#E59C46; --accent-ink:#F1B46C; --accent-soft:#3A2A19; --good:#5FC093; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11131D; --surface:#1A1D2B; --ink:#E7E8F0; --muted:#9A9EB4; --line:#2C3044;
+  --accent:#E59C46; --accent-ink:#F1B46C; --accent-soft:#3A2A19; --good:#5FC093; color-scheme:dark}
+
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px;display:flex;flex-direction:column;gap:24px}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;text-wrap:balance;margin:0}
+h1{font-size:2.3rem;line-height:1.05}
+h2{font-size:1.5rem}
+h3{font-size:1.15rem}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+/* Cabecera */
+header{display:flex;flex-direction:column;gap:14px}
+.daystat{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline}
+.daystat .big{font-family:var(--f-display);font-size:1.6rem;color:var(--accent-ink)}
+.beads{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;max-width:420px}
+.bead{aspect-ratio:1;max-width:100%;border-radius:50%;border:1.5px solid var(--line);background:transparent;position:relative}
+.bead.part{background:var(--accent-soft);border-color:var(--accent)}
+.bead.full{background:var(--accent);border-color:var(--accent)}
+.bead.today{outline:2px solid var(--ink);outline-offset:2px}
+.bead.future{opacity:.45}
+.note{font-size:.85rem;color:var(--muted)}
+.note.racha{color:var(--ink);font-size:.92rem}
+.note.racha.alerta{color:var(--accent-ink);font-weight:600}
+
+/* Pestañas */
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{font:inherit;font-weight:500;background:none;border:0;border-bottom:2px solid transparent;padding:10px 12px;color:var(--muted);cursor:pointer;white-space:nowrap}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav button:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section{display:flex;flex-direction:column;gap:18px}
+
+/* Hoy */
+.focus{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.tasks{display:flex;flex-direction:column;gap:2px;list-style:none;margin:0;padding:0}
+.task{display:flex;gap:14px;align-items:flex-start;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.task input{appearance:none;width:22px;height:22px;border:1.5px solid var(--muted);border-radius:50%;margin:1px 0 0;flex:none;cursor:pointer;display:grid;place-content:center}
+.task input:checked{background:var(--accent);border-color:var(--accent)}
+.task input:checked::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--surface)}
+.task .t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.task .t strong{font-weight:600}
+.task.done .t strong{text-decoration:line-through;text-decoration-color:var(--accent);color:var(--muted)}
+
+/* Cronómetro */
+.timer{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
+.ring{position:relative;width:150px;height:150px;max-width:100%}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
+.ring .track{stroke:var(--line)}
+.ring .arc{stroke:var(--accent)}
+.ring .time{position:absolute;inset:0;display:grid;place-content:center;font-family:var(--f-mono);font-size:1.9rem;font-variant-numeric:tabular-nums}
+.tside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.durs{display:flex;flex-wrap:wrap;gap:6px}
+.dur{font:inherit;font-family:var(--f-mono);font-size:.82rem;padding:5px 10px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.dur[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
+.dur:disabled{opacity:.5;cursor:default}
+@media (max-width:480px){.timer{grid-template-columns:1fr;justify-items:center;text-align:center}.durs,.timer .actions{justify-content:center}.timer .check{justify-content:center}}
+@media (prefers-reduced-motion:no-preference){.ring .arc{transition:stroke-dashoffset .3s linear}}
+
+/* Guía */
+.steps{list-style:none;margin:0;padding:0;counter-reset:paso;display:flex;flex-direction:column}
+.steps li{counter-increment:paso;display:grid;grid-template-columns:44px 1fr;column-gap:12px;row-gap:4px;padding-block:16px;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(paso);grid-row:span 3;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--accent);color:var(--accent-ink);font-family:var(--f-display);font-size:1.1rem;display:grid;place-content:center}
+.steps li > *{grid-column:2;min-width:0}
+
+/* Plan */
+.weeks{display:flex;flex-direction:column;gap:14px}
+.week{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.week.current{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.week .head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.chip{font-family:var(--f-mono);font-size:.72rem;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent-ink);letter-spacing:.04em}
+.week dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0}
+.week dt{font-family:var(--f-mono);font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding-top:3px}
+.week dd{margin:0;min-width:0}
+@media (max-width:480px){.week dl{grid-template-columns:1fr}.week dt{padding-top:6px}}
+
+/* Sueños */
+form{display:flex;flex-direction:column;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;font-weight:500;color:var(--muted)}
+input[type=text],input[type=date],textarea,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;width:100%;box-sizing:border-box}
+textarea{min-height:120px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:480px){.row{grid-template-columns:1fr}}
+.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+.btn{font:inherit;font-weight:600;border-radius:6px;padding:10px 16px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent)}
+.btn.ghost{background:transparent;color:var(--accent-ink);border-color:var(--line)}
+.btn.small{padding:5px 10px;font-size:.82rem;font-weight:500}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.symbols{display:flex;flex-wrap:wrap;gap:6px}
+.dream{border-bottom:1px solid var(--line);padding-block:16px;display:flex;flex-direction:column;gap:8px}
+.dream .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dream p.txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.tag{font-size:.78rem;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.tag.emo{border-color:var(--accent);color:var(--accent-ink)}
+.empty{border:1.5px dashed var(--line);border-radius:10px;padding:22px;text-align:left;color:var(--muted)}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.85rem}
+
+/* Lecturas */
+.book{display:flex;gap:14px;align-items:flex-start;padding:14px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.book .t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.book .t strong{font-family:var(--f-display);font-weight:400;font-size:1.1rem}
+.book.done .t strong{color:var(--muted)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;font-size:.85rem}
+@media (prefers-reduced-motion:no-preference){.bead,.task input{transition:background .2s,border-color .2s}}
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Meditación · Sueños · Introspección</p>
+    <h1>Mente Despierta</h1>
+    <div class="daystat">
+      <span><span class="big mono" id="dayNum">Día 1</span> <span class="muted" id="dayOf">de 22</span></span>
+      <span class="muted" id="weekLabel">Semana 1</span>
+      <span class="muted" id="streak">Racha: 0 días</span>
+    </div>
+    <div class="beads" id="beads" aria-label="Los 22 días hasta el nivel más alto"></div>
+    <p class="note racha" id="rachaNote"></p>
+    <p class="note" id="syncNote">Cargando tu progreso…</p>
+  </header>
+
+  <nav role="tablist">
+    <button role="tab" id="tab-hoy" aria-selected="true" data-tab="hoy">Hoy</button>
+    <button role="tab" id="tab-guia" aria-selected="false" data-tab="guia">Guías</button>
+    <button role="tab" id="tab-plan" aria-selected="false" data-tab="plan">Plan</button>
+    <button role="tab" id="tab-suenos" aria-selected="false" data-tab="suenos">Sueños</button>
+    <button role="tab" id="tab-lecturas" aria-selected="false" data-tab="lecturas">Lecturas</button>
+  </nav>
+
+  <section id="p-hoy">
+    <div class="focus">
+      <p class="eyebrow" id="focusEyebrow">Foco de la semana</p>
+      <h2 id="focusTitle"></h2>
+      <p id="focusText"></p>
+    </div>
+    <div class="timer" id="timer">
+      <div class="ring" aria-hidden="true">
+        <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="5"></circle><circle class="arc" id="tArc" cx="60" cy="60" r="52" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="326.73"></circle></svg>
+        <span class="time" id="tTime">05:00</span>
+      </div>
+      <div class="tside">
+        <div><p class="eyebrow">Cronómetro</p><h3 id="tHead">Medita 5 minutos</h3></div>
+        <div class="durs" id="tDurs" role="group" aria-label="Duración"></div>
+        <div class="actions"><button class="btn" type="button" id="tMain">Empezar</button><button class="btn ghost" type="button" id="tReset" hidden>Reiniciar</button></div>
+        <label class="check" for="tSound"><input type="checkbox" id="tSound" checked> Campana al empezar y al terminar</label>
+        <p class="note" id="tStatus" aria-live="polite">Al terminar se marca sola la meditación de hoy.</p>
+      </div>
+    </div>
+    <ul class="tasks" id="tasks"></ul>
+    <p class="note">Marca cada cosa cuando la hagas. Si un día fallas, no pasa nada: retoma al día siguiente.</p>
+    <p><button class="btn ghost small" type="button" data-goto="guia">¿Primera vez? Mira cómo meditar</button></p>
+  </section>
+
+  <section id="p-guia" hidden>
+    <div class="focus">
+      <p class="eyebrow">La idea clave</p>
+      <h2>Meditar es volver</h2>
+      <p>No se trata de dejar la mente en blanco, que no lo consigue nadie. Se trata de darte cuenta de que te has ido y volver a la respiración. Cada vuelta es una repetición, como en el gimnasio.</p>
+    </div>
+    <ol class="steps">
+      <li><h3>Prepárate</h3><span class="eyebrow">30 segundos</span><p>Siéntate en una silla con los pies en el suelo, o en la cama con la espalda recta. No hace falta la flor de loto. Manos sobre los muslos. Usa el cronómetro de la pestaña Hoy: ya viene puesto con los minutos de tu semana.</p></li>
+      <li><h3>Cierra los ojos y respira normal</h3><p>No respires de ninguna forma especial. Solo observa el aire entrar y salir. Elige un punto donde lo notes bien: la nariz, el pecho o la barriga subiendo y bajando.</p></li>
+      <li><h3>Cuenta las respiraciones</h3><p>Inspira y espira: «uno». La siguiente: «dos». Así hasta diez, y vuelves a empezar desde uno.</p></li>
+      <li><h3>Cuando te distraigas, vuelve</h3><p>Te vas a distraer, seguramente antes de llegar a tres. Es normal y no es un fallo. Cuando te des cuenta, di mentalmente «pensando» y vuelve a la respiración, empezando por uno. Sin enfadarte.</p></li>
+      <li><h3>Al terminar</h3><p>Cuando suene el temporizador, quédate unos segundos quieto, nota cómo está tu cuerpo y abre los ojos. Después marca la tarea en la pestaña Hoy.</p></li>
+    </ol>
+    <div class="focus">
+      <h3>Si prefieres que te guíen</h3>
+      <p>Descarga Insight Timer, que es gratis, y busca «meditación para principiantes» en español. Una voz te dirá qué hacer; la primera semana resulta más fácil así.</p>
+    </div>
+    <div class="focus">
+      <h3>Lo que es normal al principio</h3>
+      <p>Que te pique algo, que te aburras, que la mente no pare o que te parezca que no sirve para nada. Todo forma parte. Los efectos se notan a las pocas semanas, no el primer día.</p>
+      <p class="muted">Buen momento para practicar: por la mañana antes del móvil, o en la cama antes de dormir.</p>
+    </div>
+
+    <div class="focus" id="examen">
+      <p class="eyebrow">San Ignacio, en versión laica</p>
+      <h2>El examen de la noche</h2>
+      <p>Una revisión del día de 5 a 10 minutos. Ignacio decía que, si un día no había tiempo para nada más, al menos se hiciera esto. Puedes hacerlo mentalmente o escribirlo.</p>
+    </div>
+    <ol class="steps">
+      <li><h3>Agradece</h3><p>Una cosa concreta del día, por pequeña que sea: una conversación, un café, algo que salió bien.</p></li>
+      <li><h3>Repasa el día como una película</h3><p>Desde que te levantaste hasta ahora, escena por escena. Sin juzgarte: solo mira.</p></li>
+      <li><h3>Energía y desánimo</h3><p>¿Cuándo te sentiste vivo, con energía y con sentido? ¿Cuándo apagado, inquieto o fuera de ti? Ignacio lo llamaba consolación y desolación. Lo que cuenta es el rastro que deja algo después, no el placer del momento.</p></li>
+      <li><h3>Una cosa a cambiar</h3><p>Elige solo una: qué harías distinto si repitieras el día.</p></li>
+      <li><h3>Intención para mañana</h3><p>Una frase corta. Por ejemplo: «mañana escucho antes de contestar».</p></li>
+    </ol>
+
+    <div class="focus">
+      <h3>Para decisiones importantes</h3>
+      <p><strong>El desconocido.</strong> Imagina que alguien a quien no conoces te pide consejo sobre lo mismo. ¿Qué le dirías?</p>
+      <p><strong>El final.</strong> Imagínate al final de tu vida. ¿Qué te gustaría haber elegido?</p>
+      <p><strong>Tres días.</strong> Vive tres días como si ya hubieras elegido una opción y observa cómo te sientes. Luego prueba la otra.</p>
+    </div>
+    <div class="focus">
+      <h3>Agere contra</h3>
+      <p>«Actuar en contra.» Cuando notes que algo te frena, como la pereza, el miedo o la comodidad, haz a propósito un pequeño gesto en la dirección contraria. Si no te apetece meditar, medita solo tres minutos.</p>
+    </div>
+  </section>
+
+  <section id="p-plan" hidden>
+    <p class="muted">Tres semanas subiendo poco a poco y, desde el día 22, el nivel más alto. Si antes de llegar pasas más de 2 días seguidos sin marcar nada, vuelves al día 1. Al llegar al 22 ya no se reinicia.</p>
+    <div class="weeks" id="weeks"></div>
+  </section>
+
+  <section id="p-suenos" hidden>
+    <form id="dreamForm" autocomplete="off">
+      <h3>Anotar un sueño</h3>
+      <div class="row">
+        <label for="dDate">Noche del
+          <input type="date" id="dDate" required>
+        </label>
+        <label for="dEmo">Emoción principal
+          <select id="dEmo">
+            <option>Calma</option><option>Alegría</option><option>Miedo</option><option>Ansiedad</option>
+            <option>Tristeza</option><option>Confusión</option><option>Deseo</option><option>Rabia</option><option>Otra</option>
+          </select>
+        </label>
+      </div>
+      <label for="dTitle">Título corto
+        <input type="text" id="dTitle" placeholder="Ej.: La casa con habitaciones nuevas" maxlength="120">
+      </label>
+      <label for="dText">Qué recuerdas
+        <textarea id="dText" placeholder="Escribe lo que recuerdes, aunque sea una imagen suelta." required></textarea>
+      </label>
+      <label for="dSym">Símbolos (separados por comas)
+        <input type="text" id="dSym" placeholder="agua, casa, perseguir, mi padre">
+      </label>
+      <label class="check" for="dLucid"><input type="checkbox" id="dLucid"> Me di cuenta de que estaba soñando (lúcido)</label>
+      <div class="actions"><button class="btn" type="submit">Guardar sueño</button><span class="note" id="formMsg"></span></div>
+    </form>
+
+    <div id="symbolSummary"></div>
+    <div id="dreams"></div>
+  </section>
+
+  <section id="p-lecturas" hidden>
+    <p class="muted">En el orden en que el plan los propone. Marca cada uno al terminarlo.</p>
+    <div id="books"></div>
+  </section>
+</div>
+
+<script src="../comun.js"></script>
+<script>
+const PLAN = [
+  { n:1, name:"Aterrizar", mins:5,
+    focus:"Crear el hábito. Cinco minutos de respiración guiada a la misma hora cada día y una libreta junto a la cama.",
+    med:"5 min de respiración guiada (Insight Timer, curso de iniciación en español).",
+    dream:"Nada más despertar, antes de mirar el móvil, apunta cualquier fragmento, aunque sea una imagen.",
+    extra:"Examen de la noche: repasa el día en cinco pasos (pestaña Guías).",
+    read:"La alegría de vivir (Mingyur Rinpoche), primeros capítulos." },
+  { n:2, name:"Afinar", mins:10,
+    focus:"Subir a diez minutos y afinar el examen: fijarte en qué te da energía y qué te apaga.",
+    med:"10 min de atención a la respiración. Prueba algún día sin guía.",
+    dream:"Además del relato, marca la emoción principal del sueño.",
+    extra:"Examen de la noche, poniendo el foco en el paso 3: cuándo te sentiste vivo y cuándo apagado. Prueba un agere contra al día.",
+    read:"Sobre el sueño (Freud), la versión corta de La interpretación de los sueños." },
+  { n:3, name:"Escuchar el cuerpo", mins:10,
+    focus:"Añadir el escáner corporal y empezar a buscar símbolos que se repiten.",
+    med:"10 min de respiración, más un escáner corporal antes de dormir dos noches esta semana.",
+    dream:"Anota los símbolos de cada sueño. La pestaña Sueños te muestra los que se repiten.",
+    extra:"Sigue con el examen. Si tienes una decisión pendiente, prueba los tres trucos de Ignacio (pestaña Guías).",
+    read:"El hombre y sus símbolos (Jung)." },
+  { n:4, name:"Mirar dentro", mins:15,
+    focus:"Quince minutos y la primera revisión de todo lo que has anotado.",
+    med:"15 min de respiración.",
+    dream:"El domingo relee tus sueños. Elige uno e interprétalo de dos formas: como deseo oculto (Freud) y como mensaje simbólico (Jung).",
+    extra:"Prueba de realidad: tres veces al día pregúntate «¿estoy soñando?». Es el primer paso hacia los sueños lúcidos.",
+    read:"Por qué dormimos (Matthew Walker), para contrastar a Freud con la ciencia actual." }
+];
+const BOOKS = [
+  { id:"mingyur", title:"La alegría de vivir", author:"Yongey Mingyur Rinpoche", why:"Meditación explicada con sencillez y neurociencia. Acompaña el primer mes." },
+  { id:"freud", title:"Sobre el sueño", author:"Sigmund Freud", why:"Su teoría de los sueños en versión breve y asequible." },
+  { id:"jung", title:"El hombre y sus símbolos", author:"Carl G. Jung", why:"Los sueños como mensajes del inconsciente. Ilustrado y pensado para el público general." },
+  { id:"walker", title:"Por qué dormimos", author:"Matthew Walker", why:"Qué hace el cerebro mientras sueñas, según la ciencia actual." },
+  { id:"lowney", title:"El liderazgo al estilo de los jesuitas", author:"Chris Lowney", why:"Los cuatro pilares ignacianos: conocerse, ingenio, amor y heroísmo. Sin religión de por medio." },
+  { id:"goleman", title:"Rasgos alterados", author:"Daniel Goleman y Richard Davidson", why:"Qué cambia de verdad la meditación, con estudios en monjes tibetanos." },
+  { id:"wangyal", title:"Los yogas tibetanos del sueño y el dormir", author:"Tenzin Wangyal Rinpoche", why:"Para cuando lleves un tiempo: une meditación y sueños lúcidos." },
+  { id:"davidneel", title:"Magia y misterio en el Tíbet", author:"Alexandra David-Néel", why:"El libro de los tulpas. Léelo como un relato de viaje." }
+];
+
+const pad = n => String(n).padStart(2,"0");
+const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseKey = k => { const [y,m,d] = k.split("-").map(Number); return new Date(y, m-1, d); };
+const todayKey = () => keyOf(new Date());
+const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate()+n); return keyOf(d); };
+const diffDays = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 86400000);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtDate = k => { try { return parseKey(k).toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"}); } catch { return k; } };
+
+let progress = { start:null, days:{}, books:{} };
+let dreams = [];
+let mode = "pending"; // db | local | pending
+let progRef = null, dreamsCol = null;
+let tab = "hoy";
+let confirmId = null;
+
+function tramo(){ return Vida.tramoMente(progress); }
+function startKey(){ return tramo().inicio; }
+function dayIndex(k){ return diffDays(startKey(), k); } // 0-based
+function weekFor(k){ const i = Math.max(0, dayIndex(k)); return PLAN[Math.min(3, Math.floor(i/7))]; }
+function tasksFor(k){
+  const w = weekFor(k);
+  const t = [
+    { id:"med", title:`Meditar ${w.mins} minutos`, sub:w.med },
+    { id:"dream", title:"Anotar sueños al despertar", sub:w.dream }
+  ];
+  if (w.n >= 2 || k >= "2026-11-05") t.push({ id:"night", title:"Examen de la noche", sub:"Cinco pasos en 5–10 minutos: agradecer, repasar el día como una película, energía y desánimo, una cosa a cambiar, intención para mañana. Están en la pestaña Guías." });
+  if (w.n === 4) t.push({ id:"reality", title:"Tres pruebas de realidad", sub:"Pregúntate «¿estoy soñando?» y míralo de verdad: tus manos, un reloj, un texto." });
+  t.push({ id:"read", title:"Leer 10 páginas", sub:w.read });
+  return t;
+}
+function doneRatio(k){
+  const d = progress.days[k]; if (!d) return 0;
+  const t = tasksFor(k); return t.filter(x => d[x.id]).length / t.length;
+}
+function streak(){
+  let k = todayKey(), n = 0;
+  if (!progress.days[k]?.med) k = addDays(k, -1);
+  while (progress.days[k]?.med) { n++; k = addDays(k, -1); }
+  return n;
+}
+
+/* ---------- Render ---------- */
+function renderHeader(){
+  const t = todayKey(), r = tramo(), w = PLAN[r.semana-1];
+  document.getElementById("dayNum").textContent = `Día ${r.dia}`;
+  document.getElementById("dayOf").textContent = r.tope ? "· nivel máximo" : `de ${Vida.MENTE_TOPE}`;
+  document.getElementById("weekLabel").textContent = r.tope ? `Semana 4 · ${w.name}, para siempre` : `Semana ${w.n} · ${w.name}`;
+  const s = streak();
+  document.getElementById("streak").textContent = `Racha meditando: ${s} ${s === 1 ? "día" : "días"}`;
+  const rn = document.getElementById("rachaNote");
+  rn.classList.toggle("alerta", r.margen === 0 || r.reinicio);
+  rn.textContent = r.tope ? `Llegaste al día ${Vida.MENTE_TOPE}: te quedas en el nivel más alto aunque falles algún día.`
+    : r.reinicio ? `Pasaste más de ${Vida.MENTE_HUECO} días sin marcar nada y vuelves al día 1. Marca algo hoy para empezar.`
+    : r.hecho ? `Hoy ya cuenta. Te faltan ${Vida.MENTE_TOPE - r.dia} días para el nivel más alto.`
+    : r.margen === 0 ? "Marca algo hoy: si no, mañana vuelves al día 1."
+    : r.margen ? `Aún no has marcado nada hoy. Si pasas más de ${Vida.MENTE_HUECO} días seguidos sin marcar, vuelves al día 1.`
+    : `Si pasas más de ${Vida.MENTE_HUECO} días seguidos sin marcar nada antes del día ${Vida.MENTE_TOPE}, vuelves al día 1.`;
+  const desde = r.tope ? addDays(t, -(Vida.MENTE_TOPE - 1)) : r.inicio;
+  const beads = [];
+  for (let d = 0; d < Vida.MENTE_TOPE; d++){
+    const k = addDays(desde, d);
+    const ratio = doneRatio(k);
+    const cls = ["bead"];
+    if (ratio >= 1) cls.push("full"); else if (ratio > 0) cls.push("part");
+    if (k === t) cls.push("today");
+    if (diffDays(t, k) > 0) cls.push("future");
+    beads.push(`<span class="${cls.join(" ")}" title="Día ${diffDays(r.inicio, k)+1} · ${fmtDate(k)}"></span>`);
+  }
+  document.getElementById("beads").innerHTML = beads.join("");
+}
+function renderHoy(){
+  const t = todayKey(), w = weekFor(t);
+  document.getElementById("focusEyebrow").textContent = `Semana ${w.n} · foco`;
+  document.getElementById("focusTitle").textContent = w.name;
+  document.getElementById("focusText").textContent = w.focus;
+  const d = progress.days[t] || {};
+  document.getElementById("tasks").innerHTML = tasksFor(t).map(x => `
+    <li class="task ${d[x.id] ? "done" : ""}" data-task="${x.id}">
+      <input type="checkbox" id="task-${x.id}" ${d[x.id] ? "checked" : ""} aria-label="${esc(x.title)}">
+      <div class="t"><strong>${esc(x.title)}</strong><span class="muted">${esc(x.sub)}</span></div>
+    </li>`).join("");
+}
+function renderPlan(){
+  const cur = tramo().semana, tope = tramo().tope;
+  document.getElementById("weeks").innerHTML = PLAN.map(w => {
+    const from = addDays(startKey(), (w.n-1)*7), to = addDays(from, 6), last = w.n === 4;
+    return `<article class="week ${w.n === cur ? "current" : ""}">
+      <div class="head"><h3>Semana ${w.n} · ${esc(w.name)}</h3>
+        <span class="chip">${w.n === cur ? "AHORA · " : ""}${last ? (tope ? "nivel máximo, para siempre" : `desde el ${esc(fmtDate(from))}`) : `${esc(fmtDate(from))} – ${esc(fmtDate(to))}`}</span></div>
+      <p>${esc(w.focus)}</p>
+      <dl>
+        <dt>Meditar</dt><dd>${esc(w.med)}</dd>
+        <dt>Sueños</dt><dd>${esc(w.dream)}</dd>
+        <dt>Además</dt><dd>${esc(w.extra)}</dd>
+        <dt>Leer</dt><dd>${esc(w.read)}</dd>
+      </dl>
+    </article>`;
+  }).join("");
+}
+function renderSuenos(){
+  const list = [...dreams].sort((a,b) => (b.date||"").localeCompare(a.date||"") || (b.created||0)-(a.created||0));
+  // Símbolos que se repiten
+  const counts = {};
+  list.forEach(d => (d.symbols||[]).forEach(s => { const k = s.toLowerCase(); counts[k] = (counts[k]||0)+1; }));
+  const rep = Object.entries(counts).filter(([,n]) => n > 1).sort((a,b) => b[1]-a[1]).slice(0,12);
+  const lucid = list.filter(d => d.lucid).length;
+  document.getElementById("symbolSummary").innerHTML = list.length ? `
+    <div class="focus">
+      <p class="eyebrow">${list.length} ${list.length===1?"sueño anotado":"sueños anotados"}${lucid ? ` · ${lucid} lúcido${lucid>1?"s":""}` : ""}</p>
+      <h3>Símbolos que se repiten</h3>
+      ${rep.length ? `<div class="symbols">${rep.map(([s,n]) => `<span class="tag emo">${esc(s)} <span class="mono">×${n}</span></span>`).join("")}</div>`
+        : `<p class="muted">Cuando un símbolo aparezca en más de un sueño, saldrá aquí. Son buenas pistas para la introspección.</p>`}
+    </div>` : "";
+  document.getElementById("dreams").innerHTML = list.length ? list.map(d => `
+    <article class="dream">
+      <div class="meta"><span class="eyebrow">${esc(fmtDate(d.date))}</span><span class="tag emo">${esc(d.emotion)}</span>${d.lucid ? `<span class="tag">Lúcido</span>` : ""}</div>
+      ${d.title ? `<h3>${esc(d.title)}</h3>` : ""}
+      <p class="txt">${esc(d.text)}</p>
+      ${(d.symbols||[]).length ? `<div class="symbols">${d.symbols.map(s => `<span class="tag">${esc(s)}</span>`).join("")}</div>` : ""}
+      <div class="confirm">${confirmId === d.id
+        ? `<span>¿Borrar este sueño?</span><button class="btn small" data-del-yes="${esc(d.id)}">Sí, borrar</button><button class="btn ghost small" data-del-no>Cancelar</button>`
+        : `<button class="btn ghost small" data-del="${esc(d.id)}">Borrar</button>`}</div>
+    </article>`).join("")
+    : `<div class="empty"><strong>Aún no hay sueños anotados.</strong><br>Mañana, nada más despertar, escribe aquí lo que recuerdes. Aunque sea una sola imagen: con los días recordarás cada vez más.</div>`;
+}
+function renderLecturas(){
+  document.getElementById("books").innerHTML = BOOKS.map(b => {
+    const done = !!progress.books[b.id];
+    return `<div class="book task ${done ? "done" : ""}" data-book="${b.id}">
+      <input type="checkbox" id="book-${b.id}" ${done ? "checked" : ""} aria-label="${esc(b.title)}">
+      <div class="t"><strong>${esc(b.title)}</strong><span class="eyebrow">${esc(b.author)}</span><span class="muted">${esc(b.why)}</span></div>
+    </div>`;
+  }).join("");
+}
+function render(){ renderHeader(); renderHoy(); renderPlan(); renderSuenos(); renderLecturas(); drawAll(); }
+
+function setTab(t){
+  tab = t;
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
+  ["hoy","guia","plan","suenos","lecturas"].forEach(id => document.getElementById("p-"+id).hidden = id !== t);
+}
+
+let toastTimer;
+function toast(msg){
+  let el = document.querySelector(".toast");
+  if (!el){ el = document.createElement("div"); el.className = "toast"; el.setAttribute("role","status"); document.body.appendChild(el); }
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.hidden = true, 2200);
+}
+
+/* ---------- Guardado ---------- */
+const LS = "vida-mente";
+function lsLoad(){ try { const r = JSON.parse(localStorage.getItem(LS) || "null"); if (r){ progress = r.progress || progress; dreams = r.dreams || []; } } catch {} }
+function lsSave(){ try { localStorage.setItem(LS, JSON.stringify({ progress, dreams })); } catch {} }
+
+/* Se guarda con lo común del portal (comun.js): en el PC en datos/mente.json, que se
+   sincroniza con la nube; el navegador guarda una copia por si el servidor no responde. */
+function fileSave(){
+  Vida.guardar("mente", { progress, dreams }, () => toast("No se pudo guardar. ¿Está abierta la ventana del portal?"));
+}
+function saveProgress(){
+  const r = tramo();
+  progress.start = r.inicio;
+  if (r.tope) progress.tope = true;
+  fileSave();
+}
+
+async function boot(){
+  mode = "local";
+  render();
+  const note = document.getElementById("syncNote");
+  const { datos: d, servidor, nube } = await Vida.cargar("mente");
+  if (d && d.progress){
+    progress = { start: d.progress.start || null, tope: !!d.progress.tope, days: d.progress.days || {}, books: d.progress.books || {} };
+    dreams = d.dreams || [];
+  } else if (servidor || nube){
+    lsLoad(); // primera vez: recupera lo que hubiera en el navegador
+    if (progress.start || dreams.length) fileSave();
+  }
+  note.textContent = servidor ? "Tu progreso se guarda en tu ordenador y en tu nube." : nube ? "Tu progreso se guarda en tu nube: lo verás también en el PC." : "Tu progreso se guarda en este dispositivo.";
+  render();
+}
+
+/* ---------- Eventos ---------- */
+document.querySelector("nav").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) setTab(b.dataset.tab); });
+document.addEventListener("click", e => { const g = e.target.closest("[data-goto]"); if (g){ setTab(g.dataset.goto); window.scrollTo({ top: 0 }); } });
+
+document.getElementById("tasks").addEventListener("click", e => {
+  const li = e.target.closest("[data-task]"); if (!li) return;
+  e.preventDefault();
+  const k = todayKey(), id = li.dataset.task;
+  const day = { ...(progress.days[k] || {}) }; day[id] = !day[id];
+  progress.days = { ...progress.days, [k]: day };
+  render(); saveProgress();
+  if (day[id] && tasksFor(k).every(x => day[x.id])) toast("Día completo. Buen trabajo.");
+});
+
+document.getElementById("books").addEventListener("click", e => {
+  const el = e.target.closest("[data-book]"); if (!el) return;
+  e.preventDefault();
+  const id = el.dataset.book;
+  progress.books = { ...progress.books, [id]: !progress.books[id] };
+  renderLecturas(); saveProgress();
+});
+
+document.getElementById("dDate").value = todayKey();
+document.getElementById("dreamForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const text = document.getElementById("dText").value.trim();
+  if (!text){ document.getElementById("formMsg").textContent = "Escribe al menos lo que recuerdes."; return; }
+  const entry = {
+    date: document.getElementById("dDate").value || todayKey(),
+    title: document.getElementById("dTitle").value.trim(),
+    text,
+    emotion: document.getElementById("dEmo").value,
+    symbols: document.getElementById("dSym").value.split(",").map(s => s.trim()).filter(Boolean).slice(0,15),
+    lucid: document.getElementById("dLucid").checked,
+    created: Date.now()
+  };
+  const msg = document.getElementById("formMsg");
+  try {
+    dreams = [...dreams, { id: "d" + entry.created, ...entry }]; fileSave(); renderSuenos();
+    // Anotar un sueño marca la tarea de hoy si es de esta noche
+    const k = todayKey();
+    if (entry.date === k && !progress.days[k]?.dream){
+      progress.days = { ...progress.days, [k]: { ...(progress.days[k]||{}), dream: true } };
+      render(); saveProgress();
+    }
+    e.target.reset(); document.getElementById("dDate").value = todayKey();
+    msg.textContent = ""; toast("Sueño guardado");
+  } catch (err) {
+    msg.textContent = err?.code === "quota_exceeded" ? "No queda espacio para más sueños." : "No se pudo guardar. Revisa tu conexión y vuelve a intentarlo.";
+  }
+});
+
+document.getElementById("dreams").addEventListener("click", async e => {
+  const del = e.target.closest("[data-del]"), yes = e.target.closest("[data-del-yes]"), no = e.target.closest("[data-del-no]");
+  if (del){ confirmId = del.dataset.del; renderSuenos(); }
+  else if (no){ confirmId = null; renderSuenos(); }
+  else if (yes){
+    const id = yes.dataset.delYes; confirmId = null;
+    try {
+      dreams = dreams.filter(d => d.id !== id); fileSave(); renderSuenos();
+      toast("Sueño borrado");
+    } catch { toast("No se pudo borrar."); }
+  }
+});
+
+/* ---------- Cronómetro ---------- */
+const DURS = [3,5,10,15,20];
+const RING = 2*Math.PI*52;
+const T = { state:"idle", mins:null, total:0, left:0, end:0, iv:null, lock:null, ctx:null };
+const T_DEFAULT = "Al terminar se marca sola la meditación de hoy.";
+const tMins = () => T.mins ?? weekFor(todayKey()).mins;
+const fmtT = s => { s = Math.max(0, Math.ceil(s)); return `${pad(Math.floor(s/60))}:${pad(s%60)}`; };
+function tStatus(msg){ document.getElementById("tStatus").textContent = msg; }
+function drawFace(){
+  document.getElementById("tTime").textContent = fmtT(T.left);
+  const frac = T.total ? Math.min(1, 1 - T.left/T.total) : 0;
+  const arc = document.getElementById("tArc");
+  arc.style.strokeDashoffset = String(RING*(1-frac));
+  arc.style.opacity = frac > 0 ? "1" : "0";
+}
+function drawAll(){
+  const m = tMins();
+  if (T.state === "idle"){ T.total = m*60; T.left = T.total; }
+  const busy = T.state === "running" || T.state === "paused";
+  document.getElementById("tHead").textContent = T.state === "done" ? "Sesión terminada" : `Medita ${m} minutos`;
+  document.getElementById("tDurs").innerHTML = DURS.map(d => `<button class="dur" type="button" data-min="${d}" aria-pressed="${d===m}" ${busy?"disabled":""}>${d} min</button>`).join("");
+  document.getElementById("tMain").textContent = { idle:"Empezar", running:"Pausar", paused:"Seguir", done:"Otra vez" }[T.state];
+  document.getElementById("tReset").hidden = !busy;
+  drawFace();
+}
+function ensureCtx(){
+  try { T.ctx = T.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (T.ctx.state === "suspended") T.ctx.resume(); } catch { T.ctx = null; }
+}
+function bell(n){
+  if (!document.getElementById("tSound").checked || !T.ctx) return;
+  try {
+    const ctx = T.ctx;
+    if (ctx.state === "suspended") ctx.resume();
+    for (let i = 0; i < n; i++){
+      const t0 = ctx.currentTime + 0.05 + i*2.4;
+      [[432,1],[864,.35],[1296,.15],[1728,.07]].forEach(([f,g]) => {
+        const o = ctx.createOscillator(), a = ctx.createGain();
+        o.type = "sine"; o.frequency.value = f;
+        a.gain.setValueAtTime(0.0001, t0);
+        a.gain.exponentialRampToValueAtTime(0.22*g, t0 + 0.02);
+        a.gain.exponentialRampToValueAtTime(0.0001, t0 + 4.5);
+        o.connect(a); a.connect(ctx.destination); o.start(t0); o.stop(t0 + 4.6);
+      });
+    }
+  } catch {}
+}
+async function wake(on){
+  try {
+    if (on && !T.lock && navigator.wakeLock){ T.lock = await navigator.wakeLock.request("screen"); T.lock.addEventListener?.("release", () => { T.lock = null; }); }
+    if (!on && T.lock){ const l = T.lock; T.lock = null; await l.release(); }
+  } catch { T.lock = null; }
+}
+function tick(){
+  if (T.state !== "running") return;
+  T.left = (T.end - Date.now())/1000;
+  if (T.left <= 0) finishT(); else drawFace();
+}
+function startT(){
+  ensureCtx();
+  if (T.state === "idle" || T.state === "done"){ T.total = tMins()*60; T.left = T.total; bell(1); }
+  T.end = Date.now() + T.left*1000;
+  T.state = "running";
+  clearInterval(T.iv); T.iv = setInterval(tick, 250);
+  wake(true); drawAll();
+  tStatus("Respira y cuenta del uno al diez. Si te vas, vuelve sin enfadarte.");
+}
+function pauseT(){
+  T.left = Math.max(0, (T.end - Date.now())/1000);
+  T.state = "paused"; clearInterval(T.iv); wake(false); drawAll();
+  tStatus("En pausa. Pulsa Seguir cuando quieras.");
+}
+function resetT(){
+  clearInterval(T.iv); T.state = "idle"; wake(false); drawAll(); tStatus(T_DEFAULT);
+}
+function finishT(){
+  clearInterval(T.iv); T.left = 0; T.state = "done"; wake(false);
+  bell(2);
+  const k = todayKey(), mins = Math.round(T.total/60), goal = weekFor(k).mins;
+  if (mins >= goal){
+    if (!progress.days[k]?.med){
+      progress.days = { ...progress.days, [k]: { ...(progress.days[k] || {}), med: true } };
+      render(); saveProgress();
+    } else drawAll();
+    tStatus(`Has meditado ${mins} minutos. Quédate unos segundos quieto antes de abrir los ojos.`);
+    toast("Sesión terminada");
+  } else {
+    drawAll();
+    tStatus(`Has meditado ${mins} minutos. Tu objetivo esta semana es ${goal}; márcala abajo si la das por buena.`);
+  }
+}
+document.getElementById("tMain").addEventListener("click", () => { T.state === "running" ? pauseT() : startT(); });
+document.getElementById("tReset").addEventListener("click", resetT);
+document.getElementById("tDurs").addEventListener("click", e => {
+  const b = e.target.closest("[data-min]"); if (!b || b.disabled) return;
+  T.mins = Number(b.dataset.min); T.state = "idle"; drawAll(); tStatus(T_DEFAULT);
+});
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && T.state === "running"){ wake(true); tick(); } });
+
+boot();
+</script>
+
+</body></html>

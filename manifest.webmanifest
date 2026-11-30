@@ -1,0 +1,17 @@
+{
+  "name": "Portal Vida",
+  "short_name": "Vida",
+  "description": "Recetas, calendario, Mente Despierta, entreno y tu día, en un solo sitio.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14201C",
+  "theme_color": "#14201C",
+  "icons": [
+    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

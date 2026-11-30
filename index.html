@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14201C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vida">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
+<link rel="icon" href="iconos/icono-192.png">
+<title>Portal Vida</title>
+<link rel="stylesheet" href="diseno/base.css">
+<style>
+html, body { height: 100%; overflow: hidden; }
+body { background: #14201C; color: #fff; }
+
+/* ---------- Fondo de pantalla ---------- */
+.fondo-pantalla {
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(60% 45% at 18% 12%, #C2622D 0%, transparent 70%),
+    radial-gradient(55% 40% at 88% 30%, #D9A55B 0%, transparent 72%),
+    radial-gradient(70% 55% at 30% 78%, #2F6B55 0%, transparent 70%),
+    radial-gradient(50% 40% at 90% 92%, #7A3B22 0%, transparent 70%),
+    #14201C;
+  filter: saturate(1.05);
+}
+.fondo-pantalla::after { content: ""; position: absolute; inset: 0; background: rgba(10, 14, 12, .28); }
+
+/* ---------- Inicio ---------- */
+.inicio {
+  position: relative; z-index: 1; height: 100%; overflow: auto;
+  display: flex; flex-direction: column; align-items: center;
+  padding: max(var(--e-3), env(safe-area-inset-top)) var(--e-5) calc(var(--e-4) + env(safe-area-inset-bottom));
+  transition: transform .45s var(--muelle), filter .45s var(--muelle), opacity .3s;
+}
+body.en-app .inicio { transform: scale(.92); filter: blur(6px); opacity: .6; }
+.columna { width: 100%; max-width: 440px; flex: 1; display: flex; flex-direction: column; gap: var(--e-6); }
+
+.barra-estado { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 600; padding: var(--e-1) var(--e-2); text-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.reloj { text-align: center; text-shadow: 0 2px 12px rgba(0,0,0,.25); margin-top: var(--e-2); }
+.reloj .fecha { font-size: var(--t-cuerpo); font-weight: 600; }
+.reloj .fecha::first-letter { text-transform: uppercase; }
+.reloj .hora { font: 700 84px/1 var(--letra-titulos); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+
+/* Widget «Hoy» */
+.widget {
+  border: 0; width: 100%; text-align: left; cursor: pointer; color: #fff;
+  background: rgba(30, 30, 30, .42); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+  border-radius: 24px; padding: var(--e-4); display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-3) var(--e-4);
+  transition: transform var(--rapido);
+}
+.widget:active { transform: scale(.98); }
+.widget .cab { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; }
+.widget .cab b { font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: rgba(255,255,255,.85); }
+.widget .cab span { font-size: var(--t-pie); color: rgba(255,255,255,.75); }
+.estado { display: flex; align-items: center; gap: var(--e-2); min-width: 0; }
+.estado i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--c); }
+.estado i svg { width: 14px; height: 14px; opacity: 0; }
+.estado.si i { background: var(--c); }
+.estado.si i svg { opacity: 1; }
+.estado div { display: flex; flex-direction: column; min-width: 0; }
+.estado strong { font-size: 15px; font-weight: 600; }
+.estado small { font-size: 12px; color: rgba(255,255,255,.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Iconos */
+.iconos { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--e-5) var(--e-3); justify-items: center; }
+.app { border: 0; background: none; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; width: 100%; }
+.app .ico {
+  width: min(68px, 17vw); aspect-ratio: 1; border-radius: var(--radio-icono); display: grid; place-items: center;
+  box-shadow: var(--sombra-icono); transition: transform var(--rapido), filter var(--rapido); position: relative; overflow: hidden;
+}
+.app .ico svg { width: 58%; height: 58%; }
+.app:hover .ico { filter: brightness(1.06); }
+.app:active .ico { transform: scale(.9); filter: brightness(.85); }
+.app .nombre { font-size: 12px; font-weight: 500; text-shadow: 0 1px 3px rgba(0,0,0,.45); white-space: nowrap; }
+.app:focus-visible { outline: none; }
+.app:focus-visible .ico { outline: 3px solid #fff; outline-offset: 3px; }
+.insignia { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #FF3B30; color: #fff; font-size: 13px; font-weight: 600; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.envuelve { position: relative; }
+
+.ico.recetas { background: linear-gradient(180deg, #FFAE33, #FF8A00); }
+.ico.mente { background: linear-gradient(180deg, #6E6CF0, #4B48C9); }
+.ico.entreno { background: linear-gradient(180deg, #4CD964, #28B04B); }
+.ico.calendario { background: #fff; color: #000; display: flex; flex-direction: column; justify-content: center; gap: 0; }
+.ico.calendario .dsem { font-size: 11px; font-weight: 600; color: #FF3B30; text-transform: capitalize; line-height: 1; }
+.ico.calendario .dnum { font: 300 34px/1 var(--letra-titulos); letter-spacing: -.03em; }
+.ico.global { background: #fff; }
+
+.relleno { flex: 1; }
+.dock {
+  display: flex; justify-content: center; gap: var(--e-8);
+  padding: var(--e-4) var(--e-3); border-radius: 30px;
+  background: rgba(255,255,255,.22); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+}
+.dock .app { width: auto; }
+/* Nube (solo en el móvil): estado y pantalla para conectar */
+.nube-estado { align-self: center; display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 14px; border: 0; border-radius: 16px; background: rgba(0,0,0,.28); color: #fff; font: inherit; font-size: var(--t-pie); cursor: pointer; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.nube-estado i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, #8E8E93); }
+.conectar { width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); border: 0; border-radius: 16px; padding: 0; background: var(--fondo); color: var(--texto); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.conectar::backdrop { background: rgba(0,0,0,.45); }
+.conectar form { display: grid; gap: var(--e-4); padding: var(--e-5); }
+.conectar h2 { margin: 0; font-family: var(--letra-titulos); font-size: var(--t-titulo); }
+.conectar p, .conectar ol { margin: 0; color: var(--texto-2); line-height: 1.45; }
+.conectar ol { padding-left: 1.2em; display: grid; gap: 6px; }
+.conectar a { color: var(--acento); }
+.conectar b { color: var(--texto); font-weight: 600; }
+.conectar .error { color: var(--peligro); }
+.conectar .botones { display: grid; gap: var(--e-2); }
+.ayuda { text-align: center; font-size: 12px; color: rgba(255,255,255,.75); }
+@media (hover: none) { .ayuda { display: none; } }
+
+/* ---------- Ventana de una app ---------- */
+.ventana {
+  position: fixed; inset: 0; z-index: 10; background: var(--fondo); color: var(--texto);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.barra-app {
+  flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding: max(var(--e-1), env(safe-area-inset-top)) var(--e-2) 0; min-height: calc(44px + env(safe-area-inset-top));
+  background: var(--tarjeta); border-bottom: .5px solid var(--linea);
+}
+.barra-app h1 { font: 600 var(--t-cuerpo)/1 var(--letra-titulos); }
+.volver { justify-self: start; display: flex; align-items: center; gap: 2px; border: 0; background: none; color: var(--acento); font-size: var(--t-cuerpo); min-height: 44px; padding: 0 var(--e-2); cursor: pointer; }
+.volver::before { content: ""; width: 11px; height: 11px; border: solid currentColor; border-width: 0 0 2.5px 2.5px; transform: rotate(45deg); margin-right: 4px; }
+.barra-app .extra { justify-self: end; }
+.marcos { flex: 1; position: relative; }
+.marcos iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--fondo); }
+.indicador { position: absolute; left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: var(--texto); opacity: .35; border: 0; padding: 0; cursor: pointer; z-index: 2; }
+.indicador:hover { opacity: .6; }
+
+.espera { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--e-3); text-align: center; padding: var(--e-6); color: var(--texto-2); }
+.espera strong { color: var(--texto); font-size: var(--t-titulo); }
+.girando { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--relleno); border-top-color: var(--acento); animation: girar .8s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+</style>
+<script>
+/* Abierto con doble clic (file://): aquí lo apuntado se quedaría solo en el navegador
+   y no en datos/. Si el portal del .bat está encendido, se va a él; si no, avisa. */
+if (location.protocol === "file:") {
+  const PORTAL = "http://localhost:8790/";
+  const probar = () => fetch(PORTAL + "manifest.webmanifest", { mode: "no-cors", cache: "no-store" })
+    .then(() => location.replace(PORTAL)).catch(() => {});
+  probar();
+  document.addEventListener("DOMContentLoaded", () => {
+    document.body.innerHTML = `
+      <div style="min-height:100vh;display:grid;place-items:center;padding:24px;font-family:-apple-system,system-ui,sans-serif;background:#14201C;color:#fff;text-align:center">
+        <div style="max-width:380px">
+          <h1 style="font-size:22px;margin:0 0 12px">Abre el portal con el .bat</h1>
+          <p style="opacity:.8;line-height:1.5;margin:0 0 20px">Abierto así, lo que apuntes no se guarda con el resto de tus datos.
+          Haz doble clic en <b>Abrir Portal Vida.bat</b>. Si ya está encendido, pulsa el botón.</p>
+          <button id="reintentar" style="font:inherit;padding:10px 20px;border:0;border-radius:12px;background:#0A84FF;color:#fff;cursor:pointer">Ir al portal</button>
+        </div>
+      </div>`;
+    document.getElementById("reintentar").onclick = probar;
+  });
+  setInterval(probar, 3000); // en cuanto se encienda el .bat, entra solo
+}
+</script>
+</head>
+<body>
+<div class="fondo-pantalla" aria-hidden="true"></div>
+
+<main class="inicio" id="inicio">
+  <div class="columna">
+    <div class="barra-estado"><span id="hora-peq"></span><span>Portal Vida</span></div>
+
+    <div class="reloj" aria-hidden="true">
+      <div class="fecha" id="fecha"></div>
+      <div class="hora" id="hora"></div>
+    </div>
+
+    <button class="widget" id="widget" type="button" data-abrir="global" aria-label="Hoy: abrir Mi día">
+      <span class="cab"><b>Hoy</b><span id="w-resumen"></span></span>
+      <span class="estado" id="w-comida" style="--c:#FF9500"><i></i><div><strong>Comida</strong><small></small></div></span>
+      <span class="estado" id="w-cena" style="--c:#FF9500"><i></i><div><strong>Cena</strong><small></small></div></span>
+      <span class="estado" id="w-mente" style="--c:#7D7BFF"><i></i><div><strong>Meditación</strong><small></small></div></span>
+      <span class="estado" id="w-entreno" style="--c:#34C759"><i></i><div><strong>Entreno</strong><small></small></div></span>
+    </button>
+
+    <button class="nube-estado" id="nube-estado" type="button" hidden><i></i><span></span></button>
+
+    <nav class="iconos" aria-label="Apps">
+      <button class="app" type="button" data-abrir="recetas"><span class="ico recetas"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1.5-3.5 4-3.5 8H17"/></svg></span><span class="nombre">Recetas</span></button>
+      <button class="app" type="button" data-abrir="mente"><span class="envuelve"><span class="ico mente"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z"/><path d="M17 3v3M15.5 4.5h3"/></svg></span><span class="insignia" id="insignia-mente" hidden></span></span><span class="nombre">Mente Despierta</span></button>
+      <button class="app" type="button" data-abrir="entreno"><span class="ico entreno"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><path d="M6 7v10M3.5 9.5v5M18 7v10M20.5 9.5v5M6 12h12"/></svg></span><span class="nombre">Entreno</span></button>
+    </nav>
+
+    <div class="relleno"></div>
+    <p class="ayuda">Esc o la raya de abajo para volver al inicio</p>
+    <nav class="dock" aria-label="Calendarios">
+      <button class="app" type="button" data-abrir="calendario" aria-label="Calendario"><span class="ico calendario"><span class="dsem" id="ico-dsem"></span><span class="dnum" id="ico-dnum"></span></span><span class="nombre">Calendario</span></button>
+      <button class="app" type="button" data-abrir="global" aria-label="Mi día"><span class="ico global"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.6" fill="#FF9500"/><circle cx="16" cy="8" r="3.6" fill="#5856D6"/><circle cx="8" cy="16" r="3.6" fill="#34C759"/><circle cx="16" cy="16" r="3.6" fill="#FF2D55"/></svg></span><span class="nombre">Mi día</span></button>
+    </nav>
+  </div>
+</main>
+
+<section class="ventana" id="ventana" hidden aria-labelledby="titulo-app">
+  <header class="barra-app">
+    <button class="volver" id="volver" type="button">Inicio</button>
+    <h1 id="titulo-app"></h1>
+    <span class="extra"></span>
+  </header>
+  <div class="marcos" id="marcos"></div>
+  <button class="indicador" id="indicador" type="button" aria-label="Volver al inicio"></button>
+</section>
+
+<dialog class="conectar" id="conectar" aria-labelledby="conectar-titulo">
+  <form method="dialog" id="conectar-form">
+    <h2 id="conectar-titulo">Conecta tu nube</h2>
+    <p>Así lo que apuntes aquí llega también al PC, y al revés. Solo hay que hacerlo una vez en este móvil.</p>
+    <ol>
+      <li>Abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → nueva clave</a> (entra con tu cuenta).</li>
+      <li>Nombre: <b>Portal Vida móvil</b>. Caducidad: la más larga que te deje.</li>
+      <li>En <b>Repository access</b>: <b>Only select repositories</b> → <b id="conectar-repo"></b>.</li>
+      <li>En <b>Permissions → Repository permissions</b>: <b>Contents</b> → <b>Read and write</b>.</li>
+      <li>Pulsa <b>Generate token</b>, cópiala y pégala aquí.</li>
+    </ol>
+    <input class="campo" id="conectar-clave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" aria-label="Clave de GitHub">
+    <p class="error" id="conectar-error" role="alert" hidden></p>
+    <div class="botones">
+      <button class="boton" id="conectar-si" type="submit" value="si">Conectar</button>
+      <button class="boton peligro" id="conectar-quitar" type="button" hidden>Desconectar este móvil</button>
+      <button class="boton texto" type="submit" value="no" formnovalidate>Ahora no</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="apps/comun.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const APPS = {
+  recetas:    { nombre: "Recetas", src: "apps/recetas/index.html" },
+  calendario: { nombre: "Calendario", src: null },      // tu Organizador de siempre (localhost:8765)
+  mente:      { nombre: "Mente Despierta", src: "apps/mente/index.html" },
+  entreno:    { nombre: "Entreno", src: "apps/entreno/index.html" },
+  global:     { nombre: "Mi día", src: "apps/global/index.html" },
+};
+const marcos = {};
+let abierta = null, origen = null, errorCal = null;
+
+/* ---------- Reloj e icono del calendario ---------- */
+function reloj() {
+  const d = new Date(), hm = d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  $("hora").textContent = hm; $("hora-peq").textContent = hm;
+  $("fecha").textContent = d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+  $("ico-dsem").textContent = d.toLocaleDateString("es-ES", { weekday: "long" });
+  $("ico-dnum").textContent = d.getDate();
+}
+reloj(); setInterval(reloj, 15000);
+
+/* ---------- Widget «Hoy» ---------- */
+const TIC = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+function estado(id, si, texto) {
+  const el = $(id); el.classList.toggle("si", !!si);
+  el.querySelector("i").innerHTML = TIC; el.querySelector("small").textContent = texto;
+}
+async function pintarWidget() {
+  const todo = await Vida.cargarTodo(), k = Vida.hoy(), r = Vida.resumenDia(todo, k);
+  const t = Vida.tramoMente(todo.mente?.progress, k);
+  estado("w-comida", r.comida, r.comida ? (r.comida.plato || "Hecho") : "Sin marcar");
+  estado("w-cena", r.cena, r.cena ? (r.cena.plato || "Hecho") : "Sin marcar");
+  estado("w-mente", r.meditacion, `Día ${t.dia}${t.tope ? " · nivel máx." : ` de ${Vida.MENTE_TOPE}`}`);
+  estado("w-entreno", r.entrenos.length, r.entrenos.length ? r.entrenos.map(Vida.nombreEntreno).join(", ") : "Sin marcar");
+  const hechas = [r.comida, r.cena, r.meditacion, r.entrenos.length].filter(Boolean).length;
+  $("w-resumen").textContent = `${hechas} de 4`;
+  // Insignia: avisa si hoy es el último día para no perder la racha de Mente Despierta
+  const ins = $("insignia-mente");
+  ins.hidden = !(t.margen === 0 && !t.hecho);
+  ins.textContent = "!"; ins.setAttribute("aria-label", "Marca algo hoy o vuelves al día 1");
+}
+pintarWidget().then(pintarNube);
+
+/* ---------- Nube (solo en el móvil) ---------- */
+function pintarNube() {
+  const modo = Vida.modo(), b = $("nube-estado");
+  b.hidden = modo === "servidor";
+  if (b.hidden) return;
+  const e = Vida.estadoNube(), hora = e.cuando ? e.cuando.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) : "";
+  const [c, texto] = modo === "sin-nube" ? ["#FF9500", "Conectar con tu nube"]
+    : e.error === "clave" ? ["#FF3B30", "La clave no vale: toca para cambiarla"]
+    : e.ok === false ? ["#FF9500", "Sin conexión: se subirá luego"]
+    : e.ok ? ["#34C759", `Sincronizado ${hora}`] : ["#8E8E93", "Sincronizando…"];
+  b.style.setProperty("--c", c); b.querySelector("span").textContent = texto;
+  if (modo === "sin-nube" && !sessionStorage.getItem("vida-ahora-no")) abrirConectar();
+  if (e.error === "clave") abrirConectar("La clave guardada ya no vale (¿ha caducado?). Crea otra y pégala.");
+}
+function abrirConectar(error) {
+  const d = $("conectar");
+  if (d.open) return;
+  $("conectar-repo").textContent = Vida.REPO.split("/")[1];
+  $("conectar-quitar").hidden = Vida.modo() !== "nube";
+  $("conectar-error").hidden = !error; $("conectar-error").textContent = error || "";
+  $("conectar-clave").value = "";
+  d.showModal();
+}
+$("nube-estado").onclick = () => abrirConectar();
+$("conectar").addEventListener("cancel", () => sessionStorage.setItem("vida-ahora-no", "1"));
+$("conectar-form").addEventListener("submit", async e => {
+  if (e.submitter?.value !== "si") { sessionStorage.setItem("vida-ahora-no", "1"); return; }
+  e.preventDefault();
+  const clave = $("conectar-clave").value, boton = $("conectar-si");
+  if (!clave.trim()) return;
+  boton.disabled = true; boton.textContent = "Comprobando…";
+  try { await Vida.conectar(clave); location.reload(); }
+  catch (err) { $("conectar-error").textContent = err.message === "Failed to fetch" ? "Sin conexión. Prueba otra vez con internet." : err.message; $("conectar-error").hidden = false; }
+  finally { boton.disabled = false; boton.textContent = "Conectar"; }
+});
+$("conectar-quitar").onclick = () => { Vida.desconectar(); $("conectar").close(); pintarNube(); };
+
+/* ---------- Abrir y cerrar apps ---------- */
+function marcoDe(id) {
+  if (marcos[id]) return marcos[id];
+  const f = document.createElement("iframe");
+  f.title = APPS[id].nombre;
+  f.setAttribute("allow", "screen-wake-lock; autoplay; clipboard-write; fullscreen");
+  if (APPS[id].src) f.src = APPS[id].src;
+  $("marcos").append(f);
+  marcos[id] = f;
+  if (id === "calendario") { errorCal?.remove(); errorCal = null; prepararCalendario(f); }
+  return f;
+}
+
+async function prepararCalendario(f) {
+  const espera = document.createElement("div");
+  espera.className = "espera";
+  espera.innerHTML = `<span class="girando"></span><strong>Abriendo tu calendario…</strong><span>Es tu Organizador de siempre, el del fondo de pantalla.</span>`;
+  $("marcos").append(espera);
+  f.hidden = true; f._espera = espera;
+  // En el móvil no hay servidor: se abre la copia del Organizador que va dentro del portal
+  // y guarda su agenda en el propio teléfono.
+  let e;
+  try { const r = await fetch("api/organizador", { cache: "no-store" }); if (!r.ok) throw 0; e = await r.json(); }
+  catch {
+    espera.innerHTML = `<strong>El calendario llegará pronto al móvil</strong><span>De momento, míralo en el PC.</span>`;
+    delete marcos.calendario; f.remove(); errorCal = espera; return;
+  }
+  try {
+    if (!e.encendido) {
+      espera.querySelector("strong").textContent = "Encendiendo tu calendario…";
+      await fetch("api/organizador/arrancar", { method: "POST" });
+      for (let i = 0; i < 30 && !e.encendido; i++) {
+        await new Promise(r => setTimeout(r, 500));
+        e = await (await fetch("api/organizador", { cache: "no-store" })).json();
+      }
+    }
+    if (!e.encendido) throw 0;
+    f.src = e.url; f.hidden = abierta !== "calendario"; espera.remove(); f._espera = null;
+  } catch {
+    espera.innerHTML = `<strong>No he podido abrir el calendario</strong><span>Arráncalo con «abrir-organizador.bat» (carpeta organizador-dias) y vuelve a entrar.</span>`;
+    delete marcos.calendario; f.remove(); errorCal = espera;
+  }
+}
+
+function abrir(id, desde) {
+  if (!APPS[id]) return;
+  const v = $("ventana"), f = marcoDe(id);
+  Object.entries(marcos).forEach(([k, m]) => { m.hidden = k !== id || !!m._espera; if (m._espera) m._espera.hidden = k !== id; });
+  if (errorCal) errorCal.hidden = id !== "calendario";
+  $("titulo-app").textContent = APPS[id].nombre;
+  document.title = APPS[id].nombre + " · Portal Vida";
+  const yaAbierta = !v.hidden;
+  v.hidden = false; abierta = id;
+  document.body.classList.add("en-app");
+  $("inicio").inert = true;
+  if (id === "global") try { f.contentWindow?.postMessage("vida:refrescar", "*"); } catch {}
+  if (!yaAbierta) animar(v, desde, false);
+  origen = desde;
+  setTimeout(() => $("volver").focus({ preventScroll: true }), 50);
+}
+
+function cerrar() {
+  const v = $("ventana");
+  if (v.hidden) return;
+  const fin = () => { v.hidden = true; };
+  animar(v, origen, true).then(fin);
+  document.body.classList.remove("en-app");
+  $("inicio").inert = false;
+  document.title = "Portal Vida";
+  const vuelta = document.querySelector(`.iconos [data-abrir="${abierta}"], .dock [data-abrir="${abierta}"]`);
+  abierta = null;
+  pintarWidget().then(pintarNube);
+  vuelta?.focus({ preventScroll: true });
+}
+
+/* El zoom desde el icono, como en el iPhone */
+function animar(v, desde, alReves) {
+  const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ico = desde?.querySelector?.(".ico");
+  if (reducido || !ico || !v.animate) return Promise.resolve();
+  const r = ico.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  const sx = r.width / W, sy = r.height / H;
+  const tx = r.left + r.width / 2 - W / 2, ty = r.top + r.height / 2 - H / 2;
+  const desdeT = `translate(${tx}px, ${ty}px) scale(${sx}, ${sy})`;
+  const frames = [
+    { transform: desdeT, borderRadius: "40%", opacity: 0.4 },
+    { transform: "none", borderRadius: "0px", opacity: 1 },
+  ];
+  const a = v.animate(alReves ? frames.reverse() : frames, { duration: alReves ? 380 : 480, easing: "cubic-bezier(.32,.72,0,1)" });
+  return a.finished.catch(() => {});
+}
+
+/* Rutas: #/recetas, #/entreno… El botón de atrás del navegador vuelve al inicio */
+function desdeRuta() {
+  const id = location.hash.replace(/^#\/?/, "");
+  if (APPS[id]) { if (abierta !== id) abrir(id, document.querySelector(`[data-abrir="${id}"]`)); }
+  else cerrar();
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-abrir]");
+  if (!b) return;
+  origen = b;
+  location.hash = "/" + b.dataset.abrir;
+});
+const aInicio = () => { if (location.hash) history.pushState(null, "", location.pathname); cerrar(); };
+$("volver").onclick = aInicio;
+$("indicador").onclick = aInicio;
+addEventListener("hashchange", desdeRuta);
+addEventListener("popstate", desdeRuta);
+addEventListener("keydown", e => { if (e.key === "Escape" && abierta) aInicio(); });
+// Esc dentro de una app del portal también vuelve (el calendario es de otro origen y no se puede escuchar)
+function escuchaEsc(f) { try { f.contentWindow.addEventListener("keydown", e => { if (e.key === "Escape" && !f.contentDocument.querySelector(".hoja")) aInicio(); }); } catch {} }
+new MutationObserver(() => Object.values(marcos).forEach(f => { if (!f._esc) { f._esc = 1; f.addEventListener("load", () => escuchaEsc(f)); } })).observe($("marcos"), { childList: true });
+addEventListener("focus", () => { if (!abierta) pintarWidget().then(pintarNube); });
+desdeRuta();
+// App instalable y que funciona sin conexión (solo en https o localhost)
+if ("serviceWorker" in navigator && isSecureContext && location.port !== "8790") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

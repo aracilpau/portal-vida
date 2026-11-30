@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi día</title>
+<link rel="stylesheet" href="../../diseno/base.css">
+<style>
+.mes-nav { display: flex; align-items: center; gap: var(--e-2); }
+.mes-nav h2 { flex: 1; font: 700 var(--t-titulo)/1.2 var(--letra-titulos); }
+.mes-nav h2::first-letter { text-transform: uppercase; }
+.flecha { width: var(--fila); height: var(--fila); border: 0; border-radius: 50%; background: var(--relleno); color: var(--acento); font-size: 22px; cursor: pointer; }
+.leyenda { display: flex; flex-wrap: wrap; gap: var(--e-2) var(--e-4); font-size: var(--t-pie); color: var(--texto-2); }
+.leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.punto { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+
+.cal { background: var(--tarjeta); border-radius: var(--radio-tarjeta); padding: var(--e-2); }
+.semana-cab, .rejilla { display: grid; grid-template-columns: repeat(7, 1fr); }
+.semana-cab span { text-align: center; font-size: var(--t-mini); font-weight: 600; color: var(--texto-2); padding: var(--e-1) 0 var(--e-2); text-transform: uppercase; }
+.celda {
+  min-height: 64px; border: 0; background: none; border-radius: 10px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 2px;
+}
+.celda:hover { background: var(--relleno); }
+.celda .num { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font-size: 17px; font-variant-numeric: tabular-nums; }
+.celda.hoy .num { background: var(--app-calendario); color: #fff; font-weight: 600; }
+.celda[aria-pressed="true"] .num { background: var(--texto); color: var(--fondo); font-weight: 600; }
+.celda.fuera { visibility: hidden; }
+.celda.futuro .num { color: var(--texto-3); }
+.puntos { display: flex; gap: 3px; min-height: 8px; }
+@media (min-width: 560px) { .celda { min-height: 80px; } }
+
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--e-3); }
+.cifra-t { display: flex; flex-direction: column; gap: var(--e-1); }
+.cifra-t .cab { display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-pie); font-weight: 600; color: var(--c); }
+.cifra-t strong { font: 700 28px/1.1 var(--letra-titulos); font-variant-numeric: tabular-nums; }
+.cifra-t strong small { font-size: 15px; font-weight: 500; color: var(--texto-2); }
+.no { color: var(--texto-2); }
+</style>
+</head>
+<body>
+<main class="pantalla">
+  <header>
+    <p class="antetitulo">Todo junto</p>
+    <h1 class="titulo-grande">Mi día</h1>
+  </header>
+
+  <div class="mes-nav">
+    <h2 id="mes"></h2>
+    <button class="flecha" id="antes" type="button" aria-label="Mes anterior">‹</button>
+    <button class="flecha" id="despues" type="button" aria-label="Mes siguiente">›</button>
+  </div>
+
+  <div class="cal">
+    <div class="semana-cab" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+    <div class="rejilla" id="rejilla"></div>
+  </div>
+  <div class="leyenda">
+    <span><i class="punto" style="--c:var(--app-recetas)"></i>Comida</span>
+    <span><i class="punto" style="--c:#A2845E"></i>Cena</span>
+    <span><i class="punto" style="--c:var(--app-mente)"></i>Meditación</span>
+    <span><i class="punto" style="--c:var(--app-entreno)"></i>Entreno</span>
+  </div>
+
+  <section class="grupo" aria-labelledby="t-dia">
+    <p class="antetitulo" id="t-dia"></p>
+    <ul class="lista" id="detalle"></ul>
+  </section>
+
+  <section class="grupo" aria-labelledby="t-cifras">
+    <p class="antetitulo" id="t-cifras">En este mes</p>
+    <div class="cifras" id="cifras"></div>
+  </section>
+</main>
+
+<script src="../comun.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const SVG = {
+  comida: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1.5-3.5 4-3.5 8H17"/></svg>',
+  cena: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>',
+  mente: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="M5 20c2-1 4.5-1.5 7-1.5s5 .5 7 1.5M8 15l4-6 4 6M6 12l2 3h8l2-3"/></svg>',
+  entreno: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7v10M3.5 9.5v5M18 7v10M20.5 9.5v5M6 12h12"/></svg>',
+};
+const MENTE_TAREAS = { med: "Meditar", dream: "Sueños", night: "Examen de la noche", reality: "Pruebas de realidad", read: "Leer" };
+
+let todo = {};
+let mes = Vida.hoy().slice(0, 7);
+let elegido = Vida.hoy();
+
+function puntos(r) {
+  const p = [];
+  if (r.comida) p.push("var(--app-recetas)");
+  if (r.cena) p.push("#A2845E");
+  if (r.meditacion) p.push("var(--app-mente)");
+  if (r.entrenos.length) p.push("var(--app-entreno)");
+  return p.map(c => `<i class="punto" style="--c:${c}"></i>`).join("");
+}
+function pintar() {
+  const [y, m] = mes.split("-").map(Number), hoy = Vida.hoy();
+  const primero = new Date(y, m - 1, 1), ultimo = new Date(y, m, 0).getDate();
+  $("mes").textContent = primero.toLocaleDateString("es-ES", { month: "long", year: "numeric" });
+  const hueco = (primero.getDay() + 6) % 7, celdas = [];
+  for (let i = 0; i < hueco; i++) celdas.push(`<span class="celda fuera"></span>`);
+  for (let d = 1; d <= ultimo; d++) {
+    const k = `${mes}-${Vida.pad(d)}`, r = Vida.resumenDia(todo, k);
+    const cls = ["celda", k === hoy ? "hoy" : "", k > hoy ? "futuro" : ""].join(" ");
+    celdas.push(`<button class="${cls}" type="button" data-k="${k}" aria-pressed="${k === elegido && k !== hoy}" aria-label="${Vida.esc(Vida.bonita(k))}"><span class="num">${d}</span><span class="puntos">${puntos(r)}</span></button>`);
+  }
+  $("rejilla").innerHTML = celdas.join("");
+  pintarDia(); pintarCifras();
+}
+function filaDetalle(c, ico, titulo, valor, hecho) {
+  return `<li class="fila" style="--sangria:58px"><span class="glifo" style="--c:${hecho ? c : "var(--texto-3)"}" aria-hidden="true">${ico}</span>
+    <span class="fila-texto"><span>${Vida.esc(titulo)}</span>${valor ? `<small>${Vida.esc(valor)}</small>` : ""}</span>
+    <span class="fila-valor ${hecho ? "" : "no"}">${hecho ? "Hecho" : "—"}</span></li>`;
+}
+function pintarDia() {
+  const r = Vida.resumenDia(todo, elegido);
+  $("t-dia").textContent = Vida.relativa(elegido) === "Hoy" ? "Hoy, " + Vida.bonita(elegido, { day: "numeric", month: "long" }) : Vida.bonita(elegido);
+  const mente = r.mente.filter(x => x !== "med").map(x => MENTE_TAREAS[x] || x).join(", ");
+  const filas = [
+    filaDetalle("var(--app-recetas)", SVG.comida, "Comida", r.comida?.plato, !!r.comida),
+    filaDetalle("#A2845E", SVG.cena, "Cena", r.cena?.plato, !!r.cena),
+    filaDetalle("var(--app-mente)", SVG.mente, "Meditación", mente ? "Además: " + mente : "", r.meditacion),
+  ];
+  if (r.entrenos.length) r.entrenos.forEach(e => filas.push(filaDetalle("var(--app-entreno)", SVG.entreno, Vida.nombreEntreno(e), [e.min ? e.min + " min" : "", e.nota || ""].filter(Boolean).join(" · "), true)));
+  else filas.push(filaDetalle("var(--app-entreno)", SVG.entreno, "Entreno", "", false));
+  $("detalle").innerHTML = filas.join("");
+}
+function pintarCifras() {
+  const hoy = Vida.hoy(), [y, m] = mes.split("-").map(Number);
+  const ultimo = new Date(y, m, 0).getDate();
+  const n = { comida: 0, cena: 0, meditacion: 0, entreno: 0 };
+  let pasados = 0;
+  for (let d = 1; d <= ultimo; d++) {
+    const k = `${mes}-${Vida.pad(d)}`; if (k > hoy) break; pasados++;
+    const r = Vida.resumenDia(todo, k);
+    if (r.comida) n.comida++; if (r.cena) n.cena++; if (r.meditacion) n.meditacion++; if (r.entrenos.length) n.entreno++;
+  }
+  const t = Vida.tramoMente(todo.mente?.progress);
+  const tarjeta = (c, ico, nombre, v, extra) => `<div class="tarjeta cifra-t" style="--c:${c}"><span class="cab">${ico.replace("<svg", '<svg width="16" height="16"')}${nombre}</span><strong>${v}<small> / ${pasados} días</small></strong>${extra ? `<span class="pie">${extra}</span>` : ""}</div>`;
+  $("cifras").innerHTML = [
+    tarjeta("var(--app-recetas)", SVG.comida, "Comidas", n.comida),
+    tarjeta("#A2845E", SVG.cena, "Cenas", n.cena),
+    tarjeta("var(--app-mente)", SVG.mente, "Meditación", n.meditacion, `Mente Despierta: día ${t.dia}${t.tope ? " · nivel máximo" : ` de ${Vida.MENTE_TOPE}`}`),
+    tarjeta("var(--app-entreno)", SVG.entreno, "Entreno", n.entreno),
+  ].join("");
+}
+
+$("rejilla").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) { elegido = b.dataset.k; pintar(); } });
+const moverMes = n => { const [y, m] = mes.split("-").map(Number), d = new Date(y, m - 1 + n, 1); mes = `${d.getFullYear()}-${Vida.pad(d.getMonth() + 1)}`; pintar(); };
+$("antes").onclick = () => moverMes(-1);
+$("despues").onclick = () => moverMes(1);
+
+async function cargar() { todo = await Vida.cargarTodo(); pintar(); }
+// El portal avisa cuando vuelves a esta app, para que se vea lo último apuntado en las demás
+addEventListener("message", e => { if (e.data === "vida:refrescar") cargar(); });
+addEventListener("focus", cargar);
+pintar(); cargar();
+</script>
+</body>
+</html>

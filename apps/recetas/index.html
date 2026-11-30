@@ -1,0 +1,620 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Veinte Platos, Una Compra</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+/* Cuaderno de cocina: una columna, líneas finas, sin sombras (estilo aprobado en diseno/base.css). */
+:root {
+  --negro: #2B2118; --gris: #6B5D4F; --borde-campo: #8A7A66; --linea: #DDD2BF; --fondo: #F7F1E5; --fondo-2: #EFE7D7;
+  --blanco: #FFFBF3; --acento: #B5371F; --ambar-texto: #7A4E00; --ambar-suave: #F6E7C6;
+  --letra-titulos: "Fraunces", Georgia, serif; --letra: "Source Sans 3", "Segoe UI", Helvetica, sans-serif;
+  --t-titular: 36px; --t-titulo: 24px; --t-subtitulo: 20px; --t-texto: 17px; --t-pequeno: 15px; --t-rotulo: 13px;
+  --radio: 4px; --transicion: 150ms ease-out;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { background: var(--fondo); color: var(--negro); font: 400 var(--t-texto)/1.5 var(--letra); -webkit-text-size-adjust: 100%; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--fondo); }
+h1, h2, h3, h4, p, ul, ol { margin: 0; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.envoltura { max-width: 640px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 64px; }
+.titular { font: 600 var(--t-titular)/1.15 var(--letra-titulos); text-wrap: balance; }
+.secundario { color: var(--gris); }
+.rotulo { font: 600 var(--t-rotulo)/1.4 var(--letra); letter-spacing: .08em; text-transform: uppercase; color: var(--gris); }
+.pestanas { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; display: flex; gap: 24px; margin-top: 16px; border-bottom: 1px solid var(--linea); background: var(--fondo); }
+.pestana { min-height: 48px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--gris); font: 600 var(--t-texto)/1 var(--letra); cursor: pointer; }
+.pestana[aria-selected="true"] { border-bottom-color: var(--acento); color: var(--negro); }
+.resumen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 16px; }
+.boton { min-height: 44px; padding: 8px 16px; border: 1px solid var(--acento); border-radius: var(--radio); background: transparent; color: var(--acento); font: 600 var(--t-pequeno)/1.2 var(--letra); cursor: pointer; }
+.boton-lleno { background: var(--acento); color: var(--blanco); }
+.boton:disabled { opacity: .6; cursor: wait; }
+.botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.pasillo { margin-top: 40px; font: 600 var(--t-titulo)/1.25 var(--letra-titulos); }
+.lista { margin-top: 8px; padding: 0; list-style: none; border-top: 1px solid var(--linea); }
+.item { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--linea); cursor: pointer; }
+.item input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--acento); }
+.item-texto { flex: 1; min-width: 0; }
+.item-nombre { display: block; font-weight: 600; transition: color var(--transicion); }
+.item-para { display: block; color: var(--gris); font-size: var(--t-pequeno); line-height: 1.3; }
+.item-cantidad { flex: none; max-width: 40%; text-align: right; font-variant-numeric: tabular-nums; }
+.item:has(input:checked) .item-nombre { color: var(--gris); font-weight: 400; text-decoration: line-through; }
+.item.apagado { opacity: .45; filter: grayscale(1); }
+.sust { color: var(--ambar-texto); }
+.menu-ayuda { flex: 1 1 280px; }
+.receta summary .receta-cab { flex: 1; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; min-width: 0; }
+.receta summary input { flex: none; align-self: center; width: 24px; height: 24px; margin: 0; accent-color: var(--acento); cursor: pointer; }
+.receta.fuera summary h2 { color: var(--gris); font-weight: 400; }
+.receta { border-bottom: 1px solid var(--linea); }
+.recetas { margin-top: 24px; border-top: 1px solid var(--linea); }
+.receta summary { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; min-height: 64px; padding: 16px 0; cursor: pointer; list-style: none; }
+.receta summary::-webkit-details-marker { display: none; }
+.receta summary h2 { font: 600 var(--t-subtitulo)/1.25 var(--letra-titulos); }
+.receta summary span { flex: none; color: var(--gris); font-size: var(--t-pequeno); }
+.cuerpo { display: grid; gap: 16px; padding-bottom: 24px; }
+.cuerpo h3 { font: 600 var(--t-subtitulo)/1.25 var(--letra-titulos); margin-top: 8px; }
+.cuerpo h4 { margin-top: 8px; }
+.cuerpo ul { padding-left: 20px; }
+.cuerpo ol { padding-left: 24px; display: grid; gap: 8px; }
+.aviso { padding: 12px 16px; border-left: 2px solid var(--ambar-texto); background: var(--ambar-suave); }
+.faltan { padding: 12px 16px; border-left: 2px solid var(--acento); background: var(--fondo-2); }
+.faltan ul { margin-top: 4px; }
+.faltan-cantidad { color: var(--gris); }
+.faltan-ok { color: var(--gris); }
+a { color: var(--acento); }
+/* Comidas del día */
+.dia-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 24px; }
+.dia-nav h2 { font: 600 var(--t-titulo)/1.2 var(--letra-titulos); text-align: center; flex: 1; }
+.dia-nav h2::first-letter { text-transform: uppercase; }
+.dia-nav .boton { min-width: 44px; padding: 8px 12px; }
+.toma { margin-top: 16px; padding: 16px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--blanco); display: grid; gap: 12px; }
+.toma-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.toma-cab h3 { font: 600 var(--t-subtitulo)/1.25 var(--letra-titulos); }
+.toma.hecha { border-color: var(--acento); }
+.toma .estado { color: var(--gris); font-size: var(--t-pequeno); }
+.toma.hecha .estado { color: var(--acento); font-weight: 600; }
+.toma label { display: grid; gap: 4px; font-size: var(--t-pequeno); color: var(--gris); }
+.toma select, .toma input[type=text] { min-height: 44px; padding: 8px 10px; border: 1px solid var(--borde-campo); border-radius: var(--radio); background: var(--fondo); color: var(--negro); font: inherit; width: 100%; }
+.historial { margin-top: 8px; padding: 0; list-style: none; border-top: 1px solid var(--linea); }
+.historial li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linea); font-size: var(--t-pequeno); }
+.historial .que { color: var(--gris); text-align: right; }
+.historial button { all: unset; cursor: pointer; font-weight: 600; }
+.historial button::first-letter { text-transform: uppercase; }
+.historial button:focus-visible { outline: 2px solid var(--acento); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="envoltura">
+  <h1 class="titular">Veinte platos, una compra</h1>
+  <div class="pestanas" role="tablist">
+    <button class="pestana" id="tab-compra" role="tab" aria-controls="compra">La compra</button>
+    <button class="pestana" id="tab-recetas" role="tab" aria-controls="recetas">Recetas</button>
+    <button class="pestana" id="tab-comidas" role="tab" aria-controls="comidas">Comidas</button>
+  </div>
+  <section id="compra">
+    <div class="resumen">
+      <p class="secundario" id="contador" aria-live="polite"></p>
+      <span class="botones">
+        <button class="boton boton-lleno" id="pdf" type="button">Descargar PDF</button>
+        <button class="boton" id="vaciar" type="button">Quitar marcas</button>
+      </span>
+    </div>
+    <p class="secundario" id="guardado" style="margin-top: 8px; font-size: var(--t-pequeno)"></p>
+    <div id="pasillos"></div>
+  </section>
+  <section id="recetas" hidden>
+    <div class="resumen">
+      <p class="secundario menu-ayuda" id="menu-ayuda">Quita la marca a los platos que no vas a hacer: lo que solo sirve para ellos se queda en gris en la compra.</p>
+      <button class="boton" id="todos-menu" type="button" hidden>Volver a poner todos</button>
+    </div>
+    <div class="recetas" id="lista-recetas"></div>
+  </section>
+  <section id="comidas" hidden>
+    <div class="dia-nav">
+      <button class="boton" id="dia-antes" type="button" aria-label="Día anterior">‹</button>
+      <h2 id="dia-titulo"></h2>
+      <button class="boton" id="dia-despues" type="button" aria-label="Día siguiente">›</button>
+    </div>
+    <div id="tomas"></div>
+    <h2 class="pasillo">Últimos días</h2>
+    <ul class="historial" id="historial"></ul>
+  </section>
+</div>
+
+<script src="../comun.js"></script>
+<script>
+// Formato de producto: [nombre, cantidad, recetas, nota]. Una nota con «en vez de» se marca como sustitución.
+const COMPRA = [
+  ["Fruta y verdura", [
+    ["Cebollas", "≈2,7 kg", "6 y media medianas para siete platos + 1,5 kg (dulces si hay) para la sopa"],
+    ["Ajos", "3 cabezas", "30 dientes: stroganoff, gumbo, moussaka, shakshuka, biang biang, burritos, pasta con cherrys, gnocchis, pollo al curry, lentejas"],
+    ["Cebolla roja", "1", "Pollo al curry"],
+    ["Jengibre fresco", "1 trozo pequeño", "Pollo al curry"],
+    ["Espárragos verdes", "1 manojo", "Ternera con espárragos. Para 1 ración basta con medio"],
+    ["Patatas", "2 medianas", "Ternera con espárragos"],
+    ["Limones", "9", "Bizcocho, avgolemono, pollo al limón, salmón", "Incluye 1 en vez de limones en conserva"],
+    ["Lima", "2", "Poke, biang biang, burritos"],
+    ["Champiñones portobello", "500 g", "Stroganoff"],
+    ["Berenjenas grandes", "3", "Moussaka"],
+    ["Zanahorias", "4", "Poke, curry udon, arroz frito"],
+    ["Apio", "1 manojo", "Gumbo, biang biang", "4 ramas, en vez de apio chino"],
+    ["Pimiento verde", "1", "Gumbo"],
+    ["Judías verdes planas", "200 g", "Gumbo", "En vez de okra"],
+    ["Cebolletas", "7", "Curry udon, burritos, arroz frito", "6 en vez de cebolletas chinas"],
+    ["Tomate", "1", "Burritos"],
+    ["Tomates cherry", "750 g", "Pasta con cherrys (300 g), gnocchis (300 g), lentejas (150 g)"],
+    ["Brócoli", "½", "Ternera con brócoli", "En vez de brocolini"],
+    ["Cilantro fresco", "1 manojo", "Burritos"],
+    ["Setas shiitake", "11", "Curry udon (6), arroz frito (5)"],
+    ["Espinacas frescas", "300 g", "Biang biang", "En vez de bok choy"],
+    ["Aguacate", "1", "Poke"],
+    ["Pepino", "1", "Poke"],
+    ["Perejil fresco", "1 manojo", "Stroganoff, avgolemono, shakshuka, pasta con cherrys", "En la pasta vale también albahaca o cebollino"],
+    ["Tomillo fresco", "1 manojo", "Gumbo, sopa de cebolla"],
+    ["Menta fresca", "1 manojo", "Poke"]
+  ]],
+  ["Carne", [
+    ["Lomo bajo de ternera", "1,45 kg", "Stroganoff (1 kg), ternera con brócoli (250 g), ternera con espárragos (un medallón de 200 g)"],
+    ["Carne picada de ternera", "1,15 kg", "Moussaka (750 g), burritos (400 g)"],
+    ["Butifarra", "500 g", "Gumbo"],
+    ["Pollo entero troceado", "1", "Avgolemono"],
+    ["Contramuslos de pollo", "4", "Gumbo"],
+    ["Pechuga de pollo", "2 y ½", "Pollo al limón (½), pollo al curry (2)"],
+    ["Carne en filetes finos o tofu frito", "200 g", "Curry udon"]
+  ]],
+  ["Pescado", [
+    ["Lomo de salmón", "1", "Salmón con guisantes"]
+  ]],
+  ["Huevos, lácteos y quesos", [
+    ["Huevos L", "14", "Bizcocho, avgolemono, moussaka, poke, pollo al limón, shakshuka"],
+    ["Mantequilla sin sal", "310 g", "Stroganoff, moussaka, curry udon, sopa de cebolla, salmón"],
+    ["Leche entera", "2 briks de 1 l", "Moussaka, glaseado del bizcocho"],
+    ["Nata para montar", "1 brik pequeño", "Stroganoff (75 ml)"],
+    ["Yogur griego", "120 g", "Bizcocho"],
+    ["Parmesano", "200 g", "Moussaka (al gusto), pasta con cherrys"],
+    ["Queso gruyère o gouda", "200 g", "Sopa de cebolla"],
+    ["Queso feta", "1 bloque", "Shakshuka"],
+    ["Burrata", "1", "Gnocchis con burrata"]
+  ]],
+  ["Congelados", [
+    ["Atún en lomo", "150 g", "Poke. Cantidad estimada: la receta no la da"],
+    ["Edamame", "1 bolsa", "Poke"],
+    ["Guisantes", "1 bolsa", "Salmón con guisantes, arroz frito"]
+  ]],
+  ["Panadería y repostería", [
+    ["Baguette", "1", "Sopa de cebolla"],
+    ["Tortillas de trigo grandes", "4", "Burritos"],
+    ["Harina de trigo", "1 kg", "Stroganoff, gumbo, bizcocho, moussaka, curry udon"],
+    ["Azúcar", "1 kg", "Bizcocho, pollo al limón, ternera con brócoli"],
+    ["Azúcar glas", "85 g", "Glaseado del bizcocho"],
+    ["Maicena", "1 caja", "Pollo al limón, ternera con brócoli"],
+    ["Bicarbonato", "1 bote", "Bizcocho, pollo al limón, ternera con brócoli"],
+    ["Gelatina en polvo", "10 g", "Stroganoff"],
+    ["Panko", "1 paquete", "Pollo al limón"],
+    ["Papel de horno", "1 rollo", "Bizcocho, moussaka"]
+  ]],
+  ["Pasta, arroz y noodles", [
+    ["Pasta", "500 g", "Stroganoff (350 g), pasta con cherrys (150 g)"],
+    ["Gnocchis", "500 g", "Gnocchis con burrata. Suelen estar en la nevera, junto a la pasta fresca"],
+    ["Noodles de trigo anchos", "300 g", "Biang biang. Comprados, en vez de hacer la masa"],
+    ["Noodles udon", "3 raciones", "Curry udon"],
+    ["Arroz redondo", "1 kg", "Gumbo, poke"],
+    ["Arroz carnaroli", "150 g", "Avgolemono"],
+    ["Arroz jazmín o largo", "1 paquete", "Arroz frito (cocerlo la víspera), pollo al curry"],
+    ["Lentejas rojas", "150 g", "Lentejas con cherrys. O 300 g si las compras ya cocidas"]
+  ]],
+  ["Caldos y conservas", [
+    ["Caldo de pollo", "3 l", "Gumbo, avgolemono"],
+    ["Caldo de carne", "1,5 l", "Stroganoff, sopa de cebolla"],
+    ["Caldo de pescado", "1 brik", "Curry udon. 600 ml, en vez de dashi"],
+    ["Tomates pelados en lata", "800 g + 500 g", "Moussaka, shakshuka"],
+    ["Concentrado de tomate", "1 tubo", "Stroganoff, moussaka"],
+    ["Tomate triturado", "2 latas de 400 g", "Pollo al curry, lentejas"],
+    ["Guindillas en vinagre", "1 bote", "Burritos", "En vez de jalapeños en vinagre"],
+    ["Alcaparras", "1 bote pequeño", "Salmón con guisantes"]
+  ]],
+  ["Salsas, aceites y vinagres", [
+    ["Aceite de oliva", "1 l", "Bizcocho, moussaka, sopa de cebolla, shakshuka, avgolemono, burritos, pasta con cherrys, gnocchis, ternera con espárragos, pollo al curry, lentejas"],
+    ["Aceite de girasol", "1 l", "Stroganoff, gumbo, poke, curry udon, pollo al limón, biang biang, salmón, ternera con brócoli, arroz frito"],
+    ["Salsa de soja", "250 ml", "Stroganoff, poke, curry udon, pollo al limón, biang biang, ternera con brócoli, arroz frito", "También en vez de soja oscura"],
+    ["Salsa inglesa", "1 bote", "Stroganoff, curry udon"],
+    ["Salsa de pescado", "1 bote", "Stroganoff, ternera con brócoli", "También en vez de salsa de ostras"],
+    ["Aceite de sésamo", "1 bote", "Poke, arroz frito"],
+    ["Vinagre de arroz", "1 bote", "Poke"],
+    ["Vinagre de Jerez", "1 bote", "Biang biang", "En vez de vinagre negro chino"],
+    ["Mirin", "1 bote", "Curry udon, pollo al limón. Si no hay: vino blanco con una pizca de azúcar"],
+    ["Mostaza de Dijon", "1 tarro", "Stroganoff, poke, salmón"],
+    ["Mostaza en grano", "1 tarro", "Ternera con espárragos"],
+    ["Ketchup", "1 bote", "Curry udon, arroz frito"],
+    ["Sriracha", "1 bote", "Poke"],
+    ["Miel", "1 tarro", "Poke, shakshuka, arroz frito"],
+    ["Salsa chipotle", "1 bote", "Burritos"]
+  ]],
+  ["Vinos y bebidas", [
+    ["Vino blanco seco", "1 botella", "Stroganoff, moussaka, curry udon, sopa de cebolla, pollo al limón, pasta con cherrys, salmón, ternera con brócoli, arroz frito", "También en vez de sake, vino de arroz y Shaoxing"],
+    ["Cerveza", "1 lata", "Gumbo"],
+    ["Pedro Ximénez o coñac", "20 ml", "Sopa de cebolla"]
+  ]],
+  ["Especias y frutos secos", [
+    ["Sal fina", "1 paquete", "Casi todos los platos"],
+    ["Sal en escamas", "1 caja", "Glaseado del bizcocho, salmón, ternera con espárragos"],
+    ["Pimienta negra en grano", "1 bote", "Stroganoff, gumbo, moussaka, curry udon, biang biang, gnocchis, ternera con espárragos, pollo al curry, lentejas", "También en vez de pimienta de Sichuan"],
+    ["Guindillas o cayena entera", "33 g", "Biang biang", "En vez de chiles rojos chinos"],
+    ["Cayena en polvo", "1 bote", "Gumbo, shakshuka, arroz frito", "También en vez de gochujang"],
+    ["Pimentón ahumado", "1 bote", "Gumbo"],
+    ["Pimentón picante", "1 bote", "Shakshuka"],
+    ["Pimentón dulce", "1 bote", "Pollo al curry"],
+    ["Curry en polvo", "1 bote", "Curry udon, pollo al curry, lentejas"],
+    ["Cúrcuma", "1 bote", "Bizcocho, pollo al curry"],
+    ["Comino en grano", "1 bote", "Shakshuka"],
+    ["Ras el hanout", "1 bote", "Shakshuka"],
+    ["Canela en rama", "1", "Moussaka"],
+    ["Orégano seco", "1 bote", "Moussaka"],
+    ["Eneldo seco", "1 bote", "Salmón con guisantes"],
+    ["Laurel", "4 hojas", "Gumbo, moussaka"],
+    ["Nuez moscada", "1", "Moussaka"],
+    ["Sésamo tostado", "1 bote", "Poke, arroz frito", "En vez de sésamo negro"],
+    ["Anacardos", "1 bolsa", "Poke", "En vez de macadamia"],
+    ["Mix de frutos secos", "1 bolsa", "Shakshuka"],
+    ["Sazonador para burritos o fajitas", "1 sobre", "Burritos"]
+  ]]
+];
+
+// Las sustituciones llevan «|original» al final de la línea.
+const RECETAS = [
+  { t: "Stroganoff de ternera", m: "4 raciones · 1 h", u: "stroganoff",
+    i: [["", ["1 kg de lomo bajo de ternera", "2 cucharadas de salsa de soja", "2 cucharadas de salsa inglesa", "1 cebolla", "500 g de champiñones portobello", "Sal y pimienta negra", "4 dientes de ajo", "1 cucharada de concentrado de tomate", "200 ml de vino blanco seco", "1 cucharada de harina", "500 ml de caldo de carne comprado", "2 cucharaditas de mostaza de Dijon", "1 cucharada de salsa de pescado", "10 g de gelatina en polvo", "75 ml de nata para montar", "350 g de pasta", "Mantequilla", "Perejil para terminar"]]],
+    p: ["Pincha los filetes y marínalos 15 minutos con la soja y la salsa inglesa.", "Pica cebolla y ajos y lamina los champiñones.", "Dora la carne a fuego alto con aceite de girasol y resérvala.", "Sofríe los champiñones con sal, raspando el fondo cuando suelten agua. A los 2 minutos añade la cebolla y rehoga 5 minutos.", "Añade el ajo y el concentrado, 20 segundos. Desglasa con el vino y deja evaporar 2 minutos.", "Echa la harina, 30 segundos, y el caldo. Cuando hierva, añade mostaza y salsa de pescado y deja 15 minutos a fuego medio.", "Hidrata la gelatina 5 minutos en 50 ml de agua e incorpórala.", "Cuece la pasta y emulsiónala con un poco de su agua y una nuez de mantequilla.", "Añade la nata a la salsa y cocina 3 minutos. Corta la carne en bocados y caliéntala en la salsa 2-3 minutos.", "Sirve sobre la pasta con perejil picado."] },
+  { t: "Gumbo", m: "5 raciones · 3,5 h", u: "gumbo",
+    i: [["", ["1 cebolla", "1 pimiento verde", "1 rama de apio", "6 dientes de ajo", "500 g de butifarra", "4 contramuslos de pollo", "125 ml de aceite de girasol", "70 g de harina de trigo", "½ cucharadita de cayena en polvo", "25-30 granos de pimienta negra", "½ cucharadita de pimentón ahumado", "200 ml de cerveza", "1 l de caldo de pollo comprado", "5 tallos de tomillo fresco atados", "3 hojas de laurel", "200 g de judías verdes planas|okra", "Arroz blanco para acompañar"]]],
+    p: ["Pica cebolla, pimiento, apio y ajo.", "Lleva la butifarra a ebullición en agua, tira el agua y córtala en rodajas.", "Dora los contramuslos 3 minutos por lado y luego la butifarra. Resérvalos.", "Calienta el aceite, añade la harina y cocina el roux 30-40 minutos, removiendo y bajando el fuego, hasta que esté muy oscuro.", "Sofríe las verduras sin el ajo 10 minutos en el roux.", "Añade ajo, cayena, pimienta recién molida y pimentón, 30 segundos.", "Añade la cerveza, 1 minuto. Agrega caldo, tomillo, laurel y sal. Tapa y cocina 1 hora a fuego medio.", "Corta las judías en trozos pequeños.", "Añade el pollo troceado, la butifarra y las judías, y guisa tapado 1 hora más.", "Rectifica de sal y sirve con arroz."] },
+  { t: "Bizcocho de tres limones", m: "10 porciones · 1 h", u: "bizcocho-tres-limones",
+    n: "Los limones en conserva tardan al menos 2 semanas, así que aquí se usa un limón fresco más con sal.",
+    i: [["Bizcocho", ["190 g de harina de trigo", "5 g de bicarbonato", "½ cucharadita de cúrcuma", "225 g de azúcar", "3 huevos", "120 ml de aceite de oliva", "120 g de yogur griego", "1 limón entero sin pepitas y una pizca de sal|55 g de limones en conserva", "Ralladura de 1 limón", "Zumo de 1 limón (45 ml)", "Papel de horno"]], ["Glaseado", ["85 g de azúcar glas", "15 ml de leche entera", "Sal en escamas"]]],
+    p: ["Mezcla harina, bicarbonato y cúrcuma.", "Bate huevos, azúcar y aceite hasta doblar el volumen y que quede amarillo pálido.", "Tritura el yogur, el limón entero con la sal, la ralladura y el zumo. Intégralo en los huevos.", "Incorpora los secos en tres tandas con movimientos envolventes.", "Vierte en un molde engrasado y forrado con papel. Hornea a 175 °C, solo calor inferior, 40-50 minutos, hasta que un palillo salga limpio.", "Enfría 5 minutos, desmolda y deja enfriar del todo sobre una rejilla, unas 2 horas.", "Mezcla azúcar glas y leche, cubre el bizcocho, deja cuajar 5 minutos y añade sal en escamas."] },
+  { t: "Avgolemono", m: "6-8 raciones · 1 h", u: "avgolemono",
+    n: "Como el caldo es comprado, el pollo se cuece en él al principio.",
+    i: [["", ["1 cebolla", "2 l de caldo de pollo comprado", "1 pollo troceado (contramuslos, muslos y alitas)", "150 g de arroz carnaroli", "160 ml de zumo de limón (4 limones)", "3 huevos L", "Perejil y ralladura de limón para terminar"]]],
+    p: ["Cuece el pollo en el caldo 35 minutos a fuego suave, retirando la espuma. Sácalo, quita piel y huesos y deshiláchalo.", "Pica la cebolla muy fina y sofríela con aceite de oliva 15 minutos, hasta que caramelice un poco.", "Lleva el caldo a ebullición, añade el arroz y cuece tapado 35 minutos.", "Bate el zumo de limón con los huevos.", "Añade cucharones de caldo caliente a la mezcla poco a poco, sin dejar de batir.", "Vierte en la olla con el pollo y la cebolla, y cocina 5 minutos a fuego medio sin que hierva fuerte.", "Sirve con perejil y ralladura."] },
+  { t: "Moussaka", m: "6-8 raciones · 1 h 45", u: "moussaka",
+    i: [["Berenjenas", ["3 berenjenas grandes", "Aceite de oliva", "Sal y pimienta negra"]], ["Ragú", ["750 g de carne picada de ternera", "1 cebolla", "3 dientes de ajo", "1 cucharada de concentrado de tomate", "1 rama de canela", "1 cucharadita de orégano seco", "1 hoja de laurel", "150 ml de vino blanco", "1 lata de 800 g de tomates pelados"]], ["Bechamel", ["125 g de mantequilla sin sal", "125 g de harina de trigo", "1 l de leche entera", "Sal y nuez moscada", "Parmesano al gusto", "3 yemas de huevo"]]],
+    p: ["Corta las berenjenas en rodajas de 1 cm, úntalas con aceite, sal y pimienta y hornéalas a 220 °C 35-40 minutos.", "Pica cebolla y ajo. Dora la carne a fuego alto y resérvala.", "En la misma sartén, sofríe cebolla y ajo con sal 4 minutos. Añade la canela, 1 minuto.", "Tuesta el concentrado 15 segundos y añade el vino, 2 minutos.", "Agrega tomates, orégano y laurel. Devuelve la carne y reduce 20 minutos. Rectifica de sal.", "Fríe las berenjenas asadas 15 segundos por lado con abundante aceite.", "Calienta la leche. Derrite la mantequilla, añade la harina 1 minuto e incorpora la leche poco a poco sin dejar de remover.", "Sazona con sal y nuez moscada. Añade parmesano y yemas. Mezcla un cazo de bechamel con el ragú.", "Monta: capa fina de bechamel, berenjenas, ragú, berenjenas, bechamel y mucho parmesano.", "Hornea a 200 °C 30 minutos y deja reposar 20 antes de servir."] },
+  { t: "Poke de atún", m: "1 ración · 20 min", u: "poke-bowls",
+    i: [["Base y spicy mayo", ["100 g de arroz", "1 yema de huevo", "Sal, un chorrito de vinagre de arroz y una punta de Dijon", "Aceite de girasol", "Sriracha al gusto"]], ["Atún", ["150 g de atún descongelado (cantidad estimada)", "3 cucharadas de salsa de soja", "1 cucharada de vinagre de arroz", "1 cucharadita de miel", "1 cucharadita de aceite de sésamo", "Pizca de sal"]], ["Acompañamientos", ["Edamame", "½ aguacate", "1 zanahoria", "1 pepino", "Anacardos|nueces de macadamia", "½ lima", "Sésamo tostado|sésamo negro", "Menta fresca"]]],
+    p: ["Bate la yema con sal, vinagre y mostaza, añadiendo aceite poco a poco. Añade sriracha y enfría.", "Mezcla soja, vinagre, miel, sésamo y sal. Corta el atún en cubos y alíñalo.", "Cuece el edamame, sácalo de la vaina y enfría.", "Corta el aguacate en cubos y alíñalo con aceite de oliva, sal y el zumo de la lima.", "Cuece el arroz. Corta la zanahoria en juliana y el pepino en tiras, y unta el pepino con vinagre de arroz.", "Monta el bol con arroz, atún en el centro y el resto alrededor. Termina con spicy mayo, sésamo y menta."] },
+  { t: "Curry udon", m: "3 raciones · 1 h", u: "curry-udon",
+    i: [["Curry udon", ["600 ml de caldo de pescado comprado|dashi", "1 cebolla", "5 cebolletas|cebolletas chinas", "2 zanahorias", "6 setas shiitake", "200 g de carne o tofu frito", "Un chorrito de vino blanco|sake", "Mirin (opcional)", "Salsa de soja, ketchup y salsa inglesa", "Sal y pimienta", "Noodles udon comprados, 3 raciones"]], ["Roux de curry", ["60 g de mantequilla", "75 g de harina de trigo", "10 g de curry en polvo"]]],
+    p: ["Derrite la mantequilla a fuego medio, añade la harina y remueve unos 10 minutos hasta un dorado intenso. Añade el curry y reserva.", "Corta la cebolla en bocados. Pica fino lo verde de las cebolletas y reserva; trocea lo blanco. Haz juliana con las zanahorias y lamina las shiitake. Corta la carne fina.", "Pocha cebolla, zanahoria y parte blanca de la cebolleta 2 minutos con aceite de girasol, sin dorar.", "Añade las shiitake, 1 minuto, y la carne, 2 minutos.", "Añade el vino y el mirin, 1 minuto. Vierte el caldo, tapa y cuece 5 minutos.", "Cuece los udon según el paquete.", "Disuelve el roux en el caldo con un colador. Añade soja, ketchup y salsa inglesa, y rectifica de sal.", "Sirve los udon con tres cazos de curry y la cebolleta verde."] },
+  { t: "Sopa de cebolla", m: "4 raciones · 2,5 h", u: "sopa-cebolla",
+    i: [["", ["1,5 kg de cebollas dulces", "85 g de mantequilla", "20 ml de aceite de oliva", "20 ml de Pedro Ximénez o coñac", "300 ml de vino blanco", "1 l de caldo de carne comprado", "200 ml de agua", "Ramillete de tomillo", "Baguette", "Queso gruyère o gouda"]]],
+    p: ["Corta las cebollas en tiras. Ponlas con el aceite, 45 g de mantequilla y sal a fuego alto.", "Remueve durante aproximadamente una hora, bajando el fuego según reduzcan. Si se pegan, añade un poco de agua.", "Cuando se oiga la fritura, desglasa con el Pedro Ximénez y añade el vino, 2 minutos.", "Añade caldo, agua y tomillo, y cuece 30 minutos sin tapar.", "Tuesta rodajas de baguette y ralla el queso.", "Retira el tomillo, apaga el fuego y emulsiona con 40 g de mantequilla fría.", "Sirve en boles con el pan y mucho queso. Gratina 5 minutos al grill."] },
+  { t: "Pollo al limón", m: "2 raciones · 30 min", u: "pollo-limon-ternera-bambu-tempura",
+    i: [["Pollo", ["½ pechuga de pollo", "Pizca de sal y de azúcar", "Chorrito de salsa de soja", "Chorrito de vino blanco|vino de arroz", "1 cucharadita de bicarbonato", "1 clara de huevo", "1 cucharada de maicena", "Panko", "Aceite de girasol"]], ["Salsa", ["2 limones y 15 cm de su piel", "35 g de azúcar", "15 g de vino blanco|vino de arroz", "15 g de salsa de soja", "15 g de mirin", "65 g de agua", "2 cucharadas de maicena"]]],
+    p: ["Corta la media pechuga en dos y aplánala bajo film hasta la mitad de grosor.", "Mézclala con sal, azúcar, bicarbonato, vino, soja, clara y maicena. Reposa 15 minutos.", "En un cazo, cocina todos los ingredientes de la salsa a fuego medio, removiendo, hasta textura de sirope.", "Reboza el pollo en panko y fríelo a 160 °C 2 minutos por lado.", "Vierte la salsa caliente, dale la vuelta y repite. Corta en tiras y sirve."] },
+  { t: "Shakshuka", m: "2 raciones · 25 min", u: "shakshuka",
+    i: [["", ["1 cebolla", "4 dientes de ajo", "1 cucharada de semillas de comino", "1 cucharada de ras el hanout", "1 cucharadita de pimentón picante", "Una punta de cayena en polvo|gochujang", "1 lata de 500 g de tomates pelados", "3 huevos", "Queso feta", "Perejil fresco", "Mix de frutos secos", "Miel"]]],
+    p: ["Pica cebolla y ajo y póchalos 5 minutos con aceite de oliva y sal.", "Añade comino, ras el hanout, pimentón y cayena, y tuesta 1 minuto.", "Añade los tomates, deshazlos y cocina 10 minutos hasta ver el fondo de la sartén.", "Haz tres huecos, casca un huevo en cada uno, tapa y cocina 3 minutos.", "Termina con feta, frutos secos, perejil y miel."] },
+  { t: "Biang biang noodles", m: "3 raciones · 15 min", u: "biang-biang-noodles",
+    n: "Cantidades de especias por ración, como en la receta. Con noodles comprados te ahorras la masa y el estirado. La pimienta negra con lima no sabe igual que la de Sichuan.",
+    i: [["Por ración", ["1 rama de apio|apio chino", "100 g de espinacas frescas|bok choy", "2 dientes de ajo", "11 g de guindillas o cayena entera|chiles rojos chinos", "15 granos de pimienta negra y ralladura de lima|pimienta de Sichuan", "Sal", "1 cucharada de vinagre de Jerez|vinagre negro chino", "3 cucharadas de salsa de soja", "55 ml de aceite de girasol"]], ["Para todos", ["300 g de noodles de trigo anchos comprados"]]],
+    p: ["Pica el apio en trozos pequeños y el ajo muy fino.", "Cuece los noodles según el paquete. Mientras, calienta el aceite en un cazo.", "Cuando falte 1 minuto, añade las espinacas. Escurre todo bien.", "Sirve los noodles y pon en el centro guindillas, pimienta, lima, ajo, apio, sal, vinagre y soja.", "Cuando el aceite humee, viértelo sobre las especias. Mezcla, añade las espinacas y sirve."] },
+  { t: "Burritos de carne picada", m: "4 burritos · 35 min", u: "burritos",
+    url: "https://www.directoalpaladar.com/recetas-de-carnes-y-aves/burritos-mexicanos-mejor-receta-para-hacer-competencia-a-tacos",
+    i: [["Relleno", ["400 g de carne picada de ternera", "½ cebolla", "2 dientes de ajo", "2 cucharadas de aceite de oliva", "1 sobre de sazonador para burritos o fajitas", "3 cucharadas de salsa chipotle"]], ["Para montar", ["4 tortillas de trigo grandes", "8 rodajas de guindilla en vinagre|jalapeño en vinagre", "Hojas de cilantro fresco"]], ["Pico de gallo", ["1 tomate", "1 cebolleta", "Zumo de 1 lima", "Cilantro fresco muy picado"]]],
+    p: ["Pica fino la cebolla y el ajo y póchalos con el aceite a fuego medio hasta que estén muy blandos.", "Añade la carne, sube el fuego y echa el sazonador. Cocina hasta que se dore. Añade la salsa chipotle, apaga el fuego y reserva.", "Para el pico de gallo, corta el tomate y la cebolleta en dados de medio centímetro y alíñalos con el zumo de lima y el cilantro picado.", "Calienta las tortillas unos segundos en una sartén sin aceite. Pon un cuarto del relleno en cada una, unas rodajas de guindilla en vinagre y hojas de cilantro.", "Cierra cada tortilla como un paquete y márcala en una plancha o sandwichera para que se caliente y no se abra.", "Corta los burritos por la mitad y sírvelos con el pico de gallo."] },
+  { t: "Pasta con tomates cherry", m: "1 ración · 15 min", u: "pasta-cherrys",
+    url: "https://diegodoal.com/recetas/platos-15-mins-2",
+    n: "Se hace todo en una sartén: la pasta se cuece en la propia salsa.",
+    i: [["", ["300 g de tomates cherry maduros", "Aceite de oliva abundante", "2 dientes de ajo", "Un chorrito de vino blanco", "400 ml de agua", "150 g de pasta", "Parmesano al gusto", "Perejil, albahaca o cebollino frescos"]]],
+    p: ["Pon los cherrys en la sartén fría con mucho aceite y enciende a fuego medio-alto. Mientras se calienta, pica el ajo.", "Añade el ajo y sofríe 5-6 minutos, aplastando los tomates con la espátula hasta tener una salsa espesa.", "Echa el vino, 1 minuto, y luego el agua y la pasta.", "Lleva a ebullición a fuego alto y baja a medio-alto. Añade agua si hace falta hasta que la pasta esté al dente y la salsa espesa.", "Termina con parmesano, rectifica de sal y añade la hierba picada."] },
+  { t: "Salmón con guisantes", m: "1 ración · 20 min", u: "salmon-guisantes",
+    url: "https://diegodoal.com/recetas/platos-15-mins-2",
+    n: "Si tienes termómetro, saca el salmón a 40 °C en la parte más gruesa; con el reposo llega a unos 50 °C.",
+    i: [["", ["1 lomo de salmón", "Aceite de girasol", "Un chorro de vino blanco", "1 cucharadita de mostaza de Dijon", "Zumo de 1 limón pequeño", "2 puñados de guisantes congelados", "1 cucharadita de alcaparras", "Una pizca de eneldo seco", "2 nueces de mantequilla", "Sal en escamas"]]],
+    p: ["Sala el salmón y úntalo de aceite.", "Dóralo a fuego medio-alto 2 minutos por la piel, dale la vuelta 2 minutos más y márcalo 30 segundos por los lados.", "Retíralo y deja que repose envuelto en papel de aluminio.", "En la misma sartén, reduce el vino 2 minutos. Añade la mostaza, el zumo de limón y los guisantes, y saltea 1 minuto.", "Baja el fuego y añade alcaparras, eneldo y mantequilla hasta que se integren.", "Sirve el salmón sobre los guisantes con sal en escamas."] },
+  { t: "Ternera con brócoli", m: "1 ración · 25 min", u: "ternera-brocoli",
+    url: "https://diegodoal.com/recetas/platos-15-mins-2",
+    n: "Adaptada: brócoli normal en vez de brocolini, vino blanco en vez de vino de arroz, y la soja oscura y la salsa de ostras cambiadas por soja, salsa de pescado y azúcar. Se quita el glutamato.",
+    i: [["Carne", ["250 g de lomo bajo de ternera", "Pizca de sal", "2 pizcas de bicarbonato", "1 cucharadita de vino blanco|vino de arroz", "1 cucharadita de salsa de soja", "½ cucharadita de maicena"]], ["Salsa", ["20 ml de salsa de soja|10 ml de soja normal y 10 ml de soja oscura", "1 cucharadita de salsa de pescado y 1 cucharadita más de azúcar|20 g de salsa de ostras", "10 g de azúcar", "15 ml de agua con 3 g de maicena"]], ["Además", ["½ brócoli en ramilletes pequeños|5 tallos de brocolini", "Aceite de girasol"]]],
+    p: ["Corta la ternera en tiras finas y masajéala 10 minutos con sal, bicarbonato, vino, soja y maicena.", "Mezcla soja, salsa de pescado y azúcar. Aparte, disuelve la maicena en el agua.", "Escalda el brócoli 30 segundos en agua hirviendo y escúrrelo bien.", "Con la sartén muy caliente y un poco de aceite, deja la carne 30 segundos sin mover y saltéala 1 minuto.", "Añade el brócoli, 30 segundos. Baja a fuego medio, echa la salsa y luego el agua con maicena. Mezcla y sirve."] },
+  { t: "Arroz frito coreano", m: "1 ración · 15 min", u: "arroz-frito-coreano",
+    url: "https://diegodoal.com/recetas/platos-15-mins-1",
+    n: "El arroz tiene que estar cocido de antes, mejor del día anterior. Adaptado: vino blanco en vez de Shaoxing, cebolleta normal, y cayena con miel en vez de gochujang.",
+    i: [["", ["5 setas shiitake", "1 zanahoria", "1 cebolleta|cebolleta china", "½ cebolla", "Aceite de girasol", "Un chorrito de vino blanco|vino de Shaoxing", "1 plato de arroz jazmín o largo ya cocido", "Un chorro de salsa de soja", "Un chorro de ketchup", "Una punta de cayena en polvo y ½ cucharadita de miel|gochujang", "1 puñado de guisantes congelados", "Un chorrito de aceite de sésamo", "Sésamo tostado", "Sal y pimienta"]]],
+    p: ["Pica setas, zanahoria, cebolleta y cebolla.", "Con la sartén a fuego alto y bastante aceite, saltea cebolla y zanahoria 2 minutos.", "Añade cebolleta, setas, sal y pimienta, 30 segundos. Echa el vino y deja que se evapore.", "Añade el arroz y mezcla hasta que los granos queden sueltos y brillantes.", "Añade soja, ketchup, cayena y miel, 30 segundos. Incorpora los guisantes y rectifica de sal.", "Termina con aceite de sésamo y sésamo."] },
+  { t: "Gnocchis con cherrys y burrata", m: "2 raciones · 10 min", u: "gnocchis-burrata",
+    url: "https://maraolmoss.com/recetas/gnocchis-con-tomates-cherry-y-burrata/",
+    n: "La receta original no da cantidades: estas son una estimación para 2 personas.",
+    i: [["", ["500 g de gnocchis (1 paquete)", "300 g de tomates cherry", "1 burrata", "1 diente de ajo", "Aceite de oliva", "Sal y pimienta negra"]]],
+    p: ["Saltea los gnocchis con un poco de aceite a fuego medio-alto hasta que estén dorados. Resérvalos.", "En la misma sartén, con otro poco de aceite, dora el ajo laminado y añade los cherrys con una pizca de sal. Cocina hasta que revienten y suelten su jugo.", "Devuelve los gnocchis a la sartén y mézclalo todo bien.", "Sirve con la burrata encima abierta y un poco de pimienta negra recién molida."] },
+  { t: "Ternera con espárragos y patatas", m: "1 ración · 25 min", u: "ternera-esparragos",
+    url: "https://maraolmoss.com/recetas/ternera-con-esparragos-y-patatas-con-mostaza/",
+    n: "La receta original casi no da cantidades: estas son una estimación para 1 persona. Saca la carne de la nevera 20 minutos antes.",
+    i: [["", ["1 medallón de ternera de unos 200 g", "½ manojo de espárragos verdes", "2 patatas medianas", "2 cucharaditas de mostaza en grano", "Aceite de oliva", "Sal, pimienta negra y sal en escamas"]]],
+    p: ["Seca la carne y salpimiéntala por los dos lados.", "Pela y trocea las patatas y cuécelas 12-15 minutos en agua con sal. Escúrrelas y mézclalas con la mostaza, sal y pimienta.", "Quita la parte dura de los espárragos y saltéalos 3-4 minutos con un poco de aceite, sal y pimienta. Resérvalos.", "En la misma sartén, a fuego alto y con el aceite humeando, marca la carne 3-4 minutos por lado.", "Deja reposar la carne 5 minutos antes de cortarla. Sirve con las patatas, los espárragos y sal en escamas."] },
+  { t: "Pollo al curry con tomate", m: "2 raciones · 30 min", u: "pollo-curry-tomate",
+    url: "https://maraolmoss.com/recetas/pollo-con-tomate-al-curry/",
+    n: "La receta original no da cantidades: estas son una estimación para 2 personas.",
+    i: [["", ["2 pechugas de pollo en dados", "1 cebolla roja", "1 diente de ajo", "1 lata de 400 g de tomate triturado", "1 cucharada de curry en polvo", "Un trozo de jengibre fresco de 2 cm", "½ cucharadita de pimentón dulce", "½ cucharadita de cúrcuma", "Pimienta negra y sal", "Aceite de oliva", "Arroz para acompañar"]]],
+    p: ["Pica la cebolla y el ajo y póchalos con aceite de oliva a fuego medio hasta que la cebolla esté transparente.", "Añade el tomate, el curry, el jengibre rallado, el pimentón, la cúrcuma, sal y pimienta. Remueve.", "Echa el pollo y cocínalo a fuego medio-bajo unos 12-15 minutos, hasta que esté hecho por dentro.", "Mientras, cuece el arroz. Sirve el pollo con el arroz."] },
+  { t: "Lentejas rojas con cherrys", m: "2 raciones · 25 min", u: "lentejas-cherrys",
+    url: "https://maraolmoss.com/recetas/lentejas-con-tomate-cherry/",
+    n: "Las lentejas rojas no necesitan remojo. Si las usas secas, añade un vaso de agua para que se cuezan.",
+    i: [["", ["150 g de lentejas rojas secas (o 300 g ya cocidas)", "1 lata de 400 g de tomate triturado", "150 g de tomates cherry", "¼ de cebolla", "1 diente de ajo", "1 cucharada de curry en polvo", "Aceite de oliva", "Sal y pimienta negra"]]],
+    p: ["Pica el ajo y saltéalo un par de minutos en una olla con un poco de aceite.", "Añade la cebolla picada y el curry, y remueve 2-3 minutos.", "Echa los cherrys y cocínalos hasta que estén blandos.", "Añade el tomate triturado y las lentejas (si son secas, con un vaso de agua). Tapa y cuece 10-15 minutos a fuego suave, removiendo de vez en cuando, hasta que estén tiernas.", "Rectifica de sal y pimienta y sirve."] }
+];
+
+const $ = id => document.getElementById(id);
+const crear = (etiqueta, clase, texto) => { const e = document.createElement(etiqueta); if (clase) e.className = clase; if (texto != null) e.textContent = texto; return e; };
+const idDe = n => n.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+let marcados = new Set();
+let fuera = new Set(); // recetas quitadas del menú (por su «u»)
+let comidas = {}; // { "2026-11-26": { comida: { plato: "…" }, cena: { plato: "" } } }
+
+const leer = clave => { try { return JSON.parse(localStorage.getItem(clave) || "[]"); } catch { return []; } };
+function guardarLocal() { try { localStorage.setItem("marcas", JSON.stringify([...marcados])); localStorage.setItem("fuera", JSON.stringify([...fuera])); } catch {} }
+
+// Un producto está en uso si no es de ninguna receta concreta (sal...) o si alguna de sus recetas sigue en el menú.
+const enUso = id => { const rs = RECETAS_DE[id]; return !rs.length || rs.some(u => !fuera.has(u)); };
+
+function pintarMarcas() {
+  document.querySelectorAll('#pasillos input').forEach(c => {
+    c.checked = marcados.has(c.value);
+    c.closest(".item").classList.toggle("apagado", !enUso(c.value));
+  });
+  const activos = PRODUCTOS.filter(p => enUso(p.id));
+  const faltan = activos.filter(p => !marcados.has(p.id)).length;
+  let texto = faltan ? `Te faltan ${faltan} de ${activos.length} productos` : "Lo tienes todo";
+  if (fuera.size) texto += ` · ${fuera.size === 1 ? "1 plato fuera" : fuera.size + " platos fuera"} del menú`;
+  $("contador").textContent = texto;
+  pintarMenu();
+  pintarFaltan();
+}
+function guardarTodo() {
+  guardarLocal();
+  Vida.guardar("recetas", { marcas: [...marcados], fuera: [...fuera], comidas },
+    () => { $("guardado").textContent = "No se ha podido guardar en el ordenador. Lo marcado se queda en este navegador."; });
+}
+const guardar = guardarTodo, guardarMenu = guardarTodo;
+
+$("pasillos").append(...COMPRA.flatMap(([pasillo, items]) => {
+  const ul = crear("ul", "lista");
+  items.forEach(([nombre, cantidad, para, nota]) => {
+    const li = crear("li"), label = crear("label", "item"), input = crear("input"), texto = crear("span", "item-texto");
+    input.type = "checkbox"; input.id = "p-" + idDe(nombre); input.value = idDe(nombre);
+    input.addEventListener("change", () => { input.checked ? marcados.add(input.value) : marcados.delete(input.value); pintarMarcas(); guardar(); });
+    texto.append(crear("span", "item-nombre", nombre), crear("span", "item-para", para));
+    if (nota) texto.append(crear("span", "item-para sust", nota));
+    label.append(input, texto, crear("span", "item-cantidad", cantidad));
+    li.append(label); ul.append(li);
+  });
+  return [crear("h2", "pasillo", pasillo), ul];
+}));
+
+function linea(texto) {
+  const li = crear("li"), [que, en] = texto.split("|");
+  li.append(que);
+  if (en) li.append(" ", crear("span", "sust", "(en vez de " + en + ")"));
+  return li;
+}
+$("lista-recetas").append(...RECETAS.map(r => {
+  const d = crear("details", "receta"), s = crear("summary"), c = crear("div", "cuerpo");
+  d.dataset.u = r.u;
+  const enMenu = crear("input"); enMenu.type = "checkbox"; enMenu.setAttribute("aria-label", "En el menú: " + r.t);
+  enMenu.addEventListener("click", e => e.stopPropagation());
+  enMenu.addEventListener("change", () => { enMenu.checked ? fuera.delete(r.u) : fuera.add(r.u); pintarMarcas(); guardarMenu(); });
+  const cab = crear("div", "receta-cab"); cab.append(crear("h2", "", r.t), crear("span", "", r.m));
+  s.append(enMenu, cab);
+  if (r.n) c.append(crear("p", "aviso", r.n));
+  const caja = crear("div"); caja.dataset.receta = r.u; c.append(caja);
+  c.append(crear("h3", "", "Ingredientes"));
+  r.i.forEach(([g, l]) => { if (g) c.append(crear("h4", "rotulo", g)); const ul = crear("ul"); ul.append(...l.map(linea)); c.append(ul); });
+  c.append(crear("h3", "", "Pasos"));
+  const ol = crear("ol"); ol.append(...r.p.map(t => crear("li", "", t))); c.append(ol);
+  const a = crear("a", "", "Ver la receta original"); a.href = r.url || "https://diegodoal.com/recetas/" + r.u; a.target = "_blank"; a.rel = "noopener";
+  const pie = crear("p"); pie.append(a); c.append(pie);
+  d.append(s, c); return d;
+}));
+
+// Qué productos de la compra lleva cada receta: se busca su nombre corto en el «para» de cada producto.
+const CLAVE = { "stroganoff": "stroganoff", "gumbo": "gumbo", "bizcocho-tres-limones": "bizcocho", "avgolemono": "avgolemono",
+  "moussaka": "moussaka", "poke-bowls": "poke", "curry-udon": "curry udon", "sopa-cebolla": "sopa",
+  "pollo-limon-ternera-bambu-tempura": "pollo al limón", "shakshuka": "shakshuka", "biang-biang-noodles": "biang biang", "burritos": "burritos",
+  "pasta-cherrys": "cherrys", "salmon-guisantes": "salmón", "ternera-brocoli": "brócoli", "arroz-frito-coreano": "arroz frito", "gnocchis-burrata": "gnocchis",
+  "ternera-esparragos": "espárragos", "pollo-curry-tomate": "pollo al curry", "lentejas-cherrys": "lentejas" };
+// Productos cuyo «para» no nombra todos los platos.
+const EXTRA = { "cebollas": ["stroganoff", "gumbo", "avgolemono", "moussaka", "curry-udon", "shakshuka", "burritos", "arroz-frito-coreano", "lentejas-cherrys"] };
+const PRODUCTOS = COMPRA.flatMap(([, l]) => l.map(([nombre, cantidad, para]) => ({ id: idDe(nombre), nombre, cantidad, para: para.toLowerCase() })));
+const productosDe = u => PRODUCTOS.filter(p => p.para.includes(CLAVE[u]) || (EXTRA[p.id] || []).includes(u));
+const RECETAS_DE = Object.fromEntries(PRODUCTOS.map(p => [p.id, RECETAS.map(r => r.u).filter(u => productosDe(u).includes(p))]));
+
+function pintarMenu() {
+  document.querySelectorAll(".receta").forEach(d => {
+    const dentro = !fuera.has(d.dataset.u);
+    d.classList.toggle("fuera", !dentro);
+    d.querySelector("summary input").checked = dentro;
+  });
+  $("todos-menu").hidden = !fuera.size;
+}
+$("todos-menu").onclick = () => { fuera.clear(); pintarMarcas(); guardarMenu(); };
+
+function pintarFaltan() {
+  document.querySelectorAll("[data-receta]").forEach(caja => {
+    const faltan = productosDe(caja.dataset.receta).filter(p => !marcados.has(p.id));
+    caja.replaceChildren();
+    if (!faltan.length) { caja.className = "faltan-ok"; caja.textContent = "Tienes marcado todo lo de la compra para esta receta."; return; }
+    caja.className = "faltan";
+    caja.append(crear("p", "rotulo", faltan.length === 1 ? "Te falta 1 producto" : `Te faltan ${faltan.length} productos`));
+    const ul = crear("ul");
+    ul.append(...faltan.map(p => { const li = crear("li", "", p.nombre + " "); li.append(crear("span", "faltan-cantidad", "(" + p.cantidad + ")")); return li; }));
+    caja.append(ul);
+  });
+}
+
+function verPestana(cual) {
+  if (!["compra", "recetas", "comidas"].includes(cual)) cual = "compra";
+  for (const t of ["compra", "recetas", "comidas"]) { $(t).hidden = t !== cual; $("tab-" + t).setAttribute("aria-selected", t === cual); }
+  if (cual === "comidas") pintarComidas();
+}
+$("tab-compra").onclick = () => { location.hash = "compra"; verPestana("compra"); };
+$("tab-recetas").onclick = () => { location.hash = "recetas"; verPestana("recetas"); };
+$("tab-comidas").onclick = () => { location.hash = "comidas"; verPestana("comidas"); };
+addEventListener("hashchange", () => verPestana(location.hash.slice(1)));
+
+let armado = null;
+$("vaciar").onclick = () => {
+  const b = $("vaciar");
+  if (!armado) { b.textContent = "Toca otra vez para confirmar"; armado = setTimeout(() => { armado = null; b.textContent = "Quitar marcas"; }, 4000); return; }
+  clearTimeout(armado); armado = null; b.textContent = "Quitar marcas";
+  marcados.clear(); pintarMarcas(); guardar();
+};
+
+// PDF de la compra: productos de los platos del menú que aún no están marcados, por pasillos y a dos columnas.
+function cargarJsPdf() {
+  if (window.jspdf) return Promise.resolve();
+  return new Promise((ok, mal) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+    s.onload = ok; s.onerror = mal; document.head.append(s);
+  });
+}
+async function sacarPdf() {
+  const b = $("pdf"), texto = b.textContent;
+  b.disabled = true; b.textContent = "Preparando…";
+  try { await cargarJsPdf(); } catch {
+    b.disabled = false; b.textContent = texto;
+    $("guardado").textContent = "No se ha podido preparar el PDF. Revisa la conexión a internet y vuelve a probar.";
+    return;
+  }
+  const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
+  const limpio = s => s.replace(/≈\s*/g, "aprox. ");
+  const M = 15, ANCHO = 210 - 2 * M, HUECO = 8, COL = (ANCHO - HUECO) / 2, ABAJO = 297 - 15;
+  const tinta = [43, 33, 24], gris = [107, 93, 79], linea = [221, 210, 191], acento = [181, 55, 31];
+
+  // Cabecera
+  pdf.setFont("helvetica", "bold"); pdf.setFontSize(18); pdf.setTextColor(...tinta);
+  pdf.text("Lista de la compra", M, M + 5);
+  pdf.setFont("helvetica", "normal"); pdf.setFontSize(9); pdf.setTextColor(...gris);
+  pdf.text(new Date().toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }), M + ANCHO, M + 5, { align: "right" });
+  const platos = RECETAS.filter(r => !fuera.has(r.u)).map(r => r.t);
+  let y = M + 12;
+  pdf.setFontSize(10);
+  const lineasPlatos = pdf.splitTextToSize(`Para ${platos.length === 1 ? "1 plato" : platos.length + " platos"}: ${platos.join(", ")}.`, ANCHO);
+  pdf.text(lineasPlatos, M, y); y += lineasPlatos.length * 4.5;
+  const yaMarcados = PRODUCTOS.filter(p => enUso(p.id) && marcados.has(p.id)).length;
+  if (yaMarcados) { pdf.text(`No salen ${yaMarcados} productos que ya tenías marcados en la lista.`, M, y); y += 4.5; }
+  if (fuera.size) { pdf.text("Las cantidades son para todos los platos: si has quitado alguno, puede sobrar algo.", M, y); y += 4.5; }
+  pdf.setDrawColor(...linea); pdf.setLineWidth(0.3); pdf.line(M, y, M + ANCHO, y);
+  const arriba = y + 7;
+
+  // Columnas
+  let col = 0, topePagina = arriba, pasilloActual = null; y = arriba;
+  const x = () => M + col * (COL + HUECO);
+  const titulo = t => {
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(11); pdf.setTextColor(...acento);
+    pdf.text(t, x(), y); y += 2;
+    pdf.setDrawColor(...linea); pdf.setLineWidth(0.3); pdf.line(x(), y, x() + COL, y); y += 4.5;
+    pdf.setFont("helvetica", "normal"); pdf.setFontSize(10);
+  };
+  const sitio = alto => {
+    if (y + alto <= ABAJO) return;
+    if (col === 0) { col = 1; y = topePagina; } else { pdf.addPage(); col = 0; topePagina = M; y = M; }
+    if (pasilloActual) titulo(pasilloActual + " (SIGUE)");
+  };
+
+  let total = 0;
+  COMPRA.forEach(([pasillo, items]) => {
+    const lista = items.filter(([nombre]) => enUso(idDe(nombre)) && !marcados.has(idDe(nombre)));
+    if (!lista.length) return;
+    pasilloActual = null; sitio(7 + 6);
+    titulo(pasillo.toUpperCase()); pasilloActual = pasillo.toUpperCase();
+    lista.forEach(([nombre, cantidad]) => {
+      pdf.setFont("helvetica", "normal"); pdf.setFontSize(10);
+      const cant = limpio(cantidad), anchoCant = Math.min(pdf.getTextWidth(cant), COL * 0.4);
+      const lineas = pdf.splitTextToSize(nombre, COL - 7 - anchoCant - 3);
+      const alto = lineas.length * 4.2 + 1.8;
+      sitio(alto);
+      pdf.setDrawColor(...gris); pdf.setLineWidth(0.25); pdf.rect(x(), y - 3, 3.2, 3.2);
+      pdf.setTextColor(...tinta); pdf.text(lineas, x() + 5.5, y);
+      pdf.setTextColor(...gris); pdf.text(cant, x() + COL, y, { align: "right" });
+      y += alto; total++;
+    });
+    pasilloActual = null; y += 3;
+  });
+  if (!total) { pdf.setTextColor(...gris); pdf.text("No te falta nada: lo tienes todo marcado.", M, arriba); }
+
+  // Pie con número de página
+  const paginas = pdf.getNumberOfPages();
+  for (let i = 1; i <= paginas; i++) {
+    pdf.setPage(i); pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor(...gris);
+    pdf.text(`${total} productos · página ${i} de ${paginas}`, M + ANCHO, 297 - 8, { align: "right" });
+  }
+  pdf.save(`lista-compra-${new Date().toISOString().slice(0, 10)}.pdf`);
+  b.disabled = false; b.textContent = texto;
+}
+$("pdf").onclick = sacarPdf;
+
+marcados = new Set(leer("marcas"));
+fuera = new Set(leer("fuera"));
+pintarMarcas();
+
+(async () => {
+  const { datos, servidor, nube } = await Vida.cargar("recetas");
+  if (datos.marcas) marcados = new Set(datos.marcas);
+  if (datos.fuera) fuera = new Set(datos.fuera);
+  comidas = datos.comidas || {};
+  if (!datos.marcas && (marcados.size || fuera.size)) guardarTodo(); // primera vez: sube lo que hubiera en el navegador
+  $("guardado").textContent = servidor || nube ? "" : "Lo marcado se guarda en este dispositivo.";
+  pintarMarcas();
+  verPestana(location.hash.slice(1));
+})();
+
+/* ---------- Comidas: qué he comido y cenado cada día ---------- */
+let diaVisto = Vida.hoy();
+const TOMAS = [["comida", "Comida", "He comido"], ["cena", "Cena", "He cenado"]];
+function pintarComidas() {
+  const k = diaVisto, d = comidas[k] || {};
+  $("dia-titulo").textContent = k === Vida.hoy() ? "Hoy, " + Vida.bonita(k, { day: "numeric", month: "long" }) : Vida.relativa(k);
+  $("dia-despues").disabled = k >= Vida.hoy();
+  $("tomas").replaceChildren(...TOMAS.map(([id, nombre, accion]) => {
+    const t = d[id], caja = crear("div", "toma" + (t ? " hecha" : ""));
+    const cab = crear("div", "toma-cab"), tit = crear("div");
+    tit.append(crear("h3", "", nombre), crear("p", "estado", t ? (t.plato ? "Hecho · " + t.plato : "Hecho") : "Sin marcar"));
+    const b = crear("button", "boton" + (t ? "" : " boton-lleno"), t ? "Desmarcar" : accion); b.type = "button";
+    b.onclick = () => marcarToma(id, t ? null : { plato: "" });
+    cab.append(tit, b); caja.append(cab);
+    if (t) {
+      const l = crear("label", "", "¿Qué has tomado? (opcional)"), sel = crear("select");
+      sel.append(new Option("Sin decir", ""), ...RECETAS.map(r => new Option(r.t, r.t)), new Option("Otra cosa…", "__otra"));
+      const esReceta = RECETAS.some(r => r.t === t.plato);
+      sel.value = !t.plato ? "" : esReceta ? t.plato : "__otra";
+      const otra = crear("input"); otra.type = "text"; otra.placeholder = "Escribe qué has tomado"; otra.maxLength = 80;
+      otra.setAttribute("aria-label", "Qué has tomado");
+      otra.value = esReceta ? "" : t.plato || ""; otra.hidden = sel.value !== "__otra";
+      sel.onchange = () => { otra.hidden = sel.value !== "__otra"; if (sel.value !== "__otra") marcarToma(id, { plato: sel.value }); else otra.focus(); };
+      otra.onchange = () => marcarToma(id, { plato: otra.value.trim() });
+      l.append(sel); caja.append(l, otra);
+    }
+    return caja;
+  }));
+  const filas = [];
+  for (let i = 0; i < 14; i++) {
+    const dk = Vida.sumar(Vida.hoy(), -i), x = comidas[dk] || {};
+    const li = crear("li"), b = crear("button", "", Vida.relativa(dk)); b.type = "button";
+    b.onclick = () => { diaVisto = dk; pintarComidas(); scrollTo({ top: 0, behavior: "smooth" }); };
+    const que = TOMAS.map(([id, n]) => x[id] ? "✓ " + n + (x[id].plato ? " (" + x[id].plato + ")" : "") : "– " + n).join(" · ");
+    li.append(b, crear("span", "que", que)); filas.push(li);
+  }
+  $("historial").replaceChildren(...filas);
+}
+function marcarToma(id, valor) {
+  const d = { ...(comidas[diaVisto] || {}) };
+  if (valor) d[id] = valor; else delete d[id];
+  if (Object.keys(d).length) comidas[diaVisto] = d; else delete comidas[diaVisto];
+  guardarTodo(); pintarComidas();
+}
+$("dia-antes").onclick = () => { diaVisto = Vida.sumar(diaVisto, -1); pintarComidas(); };
+$("dia-despues").onclick = () => { if (diaVisto < Vida.hoy()) { diaVisto = Vida.sumar(diaVisto, 1); pintarComidas(); } };
+</script>
