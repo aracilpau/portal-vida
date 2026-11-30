@@ -226,11 +226,18 @@ const Vida = (() => {
     if (!ag?.bloques) return 0;
     let ix = indices.get(ag);
     if (!ix) {
-      ix = {};
+      // Si dos bloques de la misma categoría se solapan (lo planificado y lo que apuntó
+      // el timer), el tiempo común cuenta una sola vez.
       const min = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
-      for (const [dia, ini, fin, cat] of ag.bloques) {
-        const d = ix[dia] ??= {};
-        d[cat] = (d[cat] || 0) + Math.max(0, min(fin) - min(ini)) / 60;
+      const tramos = {};
+      for (const [dia, ini, fin, cat] of ag.bloques) ((tramos[dia] ??= {})[cat] ??= []).push([min(ini), min(fin)]);
+      ix = {};
+      for (const dia in tramos) for (const cat in tramos[dia]) {
+        let total = 0, fin = -1;
+        for (const [a, b] of tramos[dia][cat].sort((x, y) => x[0] - y[0])) {
+          if (b > fin) { total += b - Math.max(a, fin); fin = b; }
+        }
+        (ix[dia] ??= {})[cat] = total / 60;
       }
       indices.set(ag, ix);
     }
