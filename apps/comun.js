@@ -260,6 +260,11 @@ const Vida = (() => {
       automatico: (t, k) => horas(t, k, "Proyectos") >= 3,
       hecho: (t, k) => horas(t, k, "Proyectos") >= 3 || !!t.vida?.manual?.proyectos?.[k],
       detalle: (t, k) => { const h = horas(t, k, "Proyectos"); return h ? fmtHoras(h) + " en el calendario" : "Pon bloques de «Proyectos» en el calendario o márcalo a mano"; } },
+    // Inglés: bloques de la categoría «Inglés» del Organizador (o a mano)
+    { id: "ingles", nombre: "1 h de inglés", color: "#30B0C7", manual: true,
+      automatico: (t, k) => horas(t, k, "Inglés") >= 1,
+      hecho: (t, k) => horas(t, k, "Inglés") >= 1 || !!t.vida?.manual?.ingles?.[k],
+      detalle: (t, k) => { const h = horas(t, k, "Inglés"); return h ? fmtHoras(h) + " en el calendario" : "Pon bloques de «Inglés» en el calendario o márcalo a mano"; } },
   ];
 
   /* Mente Despierta: en qué día del plan estás.
