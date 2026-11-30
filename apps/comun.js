@@ -248,10 +248,11 @@ const Vida = (() => {
       hecho: (t, k) => !!t.mente?.progress?.days?.[k]?.med },
     { id: "noche", nombre: "Examen de la noche", color: "#AF52DE",
       hecho: (t, k) => !!t.mente?.progress?.days?.[k]?.night },
-    { id: "trabajo", nombre: "3 h de trabajo", color: "#FF9500", manual: true,
-      automatico: (t, k) => horas(t, k, "Trabajo") >= 3,
-      hecho: (t, k) => horas(t, k, "Trabajo") >= 3 || !!t.vida?.manual?.trabajo?.[k],
-      detalle: (t, k) => { const h = horas(t, k, "Trabajo"); return h ? fmtHoras(h) + " de trabajo en el calendario" : ""; } },
+    // Proyectos personales: bloques de la categoría «Proyectos» del Organizador (o a mano)
+    { id: "proyectos", nombre: "3 h de proyectos personales", color: "#EAB308", manual: true,
+      automatico: (t, k) => horas(t, k, "Proyectos") >= 3,
+      hecho: (t, k) => horas(t, k, "Proyectos") >= 3 || !!t.vida?.manual?.proyectos?.[k],
+      detalle: (t, k) => { const h = horas(t, k, "Proyectos"); return h ? fmtHoras(h) + " en el calendario" : "Pon bloques de «Proyectos» en el calendario o márcalo a mano"; } },
   ];
 
   /* Mente Despierta: en qué día del plan estás.
