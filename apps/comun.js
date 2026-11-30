@@ -13,7 +13,7 @@ const Vida = (() => {
   const relativa = k => { const n = dias(k, hoy()); return n === 0 ? "Hoy" : n === 1 ? "Ayer" : n === -1 ? "Mañana" : bonita(k); };
 
   const url = new URL("../api/data/", document.currentScript?.src || location.href).href;
-  const APPS_DATOS = ["mente", "recetas", "entreno"];
+  const APPS_DATOS = ["mente", "recetas", "entreno", "vida", "agenda"]; // agenda: la escribe solo el PC
   /* Dos maneras de guardar:
      - PC (portal con server.py): se habla con el servidor, que ya sincroniza con la nube.
      - Móvil (sin servidor): se guarda en el navegador y se sincroniza directamente con la
@@ -219,6 +219,41 @@ const Vida = (() => {
   }
   const nombreEntreno = e => e.tipo === "otro" ? (e.texto || "Otro") : e.tipo === "series" && e.detalle ? `Series · ${e.detalle}` : ENTRENOS[e.tipo] || e.tipo;
 
+  /* Horas de una categoría del calendario (Organizador) en un día, a partir de agenda.json. */
+  const indices = new WeakMap();
+  function horas(todo, k, categoria) {
+    const ag = todo.agenda;
+    if (!ag?.bloques) return 0;
+    let ix = indices.get(ag);
+    if (!ix) {
+      ix = {};
+      const min = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+      for (const [dia, ini, fin, cat] of ag.bloques) {
+        const d = ix[dia] ??= {};
+        d[cat] = (d[cat] || 0) + Math.max(0, min(fin) - min(ini)) / 60;
+      }
+      indices.set(ag, ix);
+    }
+    return ix[k]?.[categoria] || 0;
+  }
+  const fmtHoras = h => (Math.round(h * 10) / 10).toLocaleString("es-ES") + " h";
+
+  /* Retos de «Mi vida»: un cuadrito por día del año, coloreado si ese día se cumplió.
+     hecho(todo, k) decide; detalle(todo, k) explica (opcional); manual: se puede marcar a mano. */
+  const RETOS = [
+    { id: "entreno", nombre: "Entrenar", color: "#34C759",
+      hecho: (t, k) => (t.entreno?.dias?.[k] || []).length > 0,
+      detalle: (t, k) => (t.entreno?.dias?.[k] || []).map(nombreEntreno).join(", ") },
+    { id: "meditar", nombre: "Meditar", color: "#5856D6",
+      hecho: (t, k) => !!t.mente?.progress?.days?.[k]?.med },
+    { id: "noche", nombre: "Examen de la noche", color: "#AF52DE",
+      hecho: (t, k) => !!t.mente?.progress?.days?.[k]?.night },
+    { id: "trabajo", nombre: "3 h de trabajo", color: "#FF9500", manual: true,
+      automatico: (t, k) => horas(t, k, "Trabajo") >= 3,
+      hecho: (t, k) => horas(t, k, "Trabajo") >= 3 || !!t.vida?.manual?.trabajo?.[k],
+      detalle: (t, k) => { const h = horas(t, k, "Trabajo"); return h ? fmtHoras(h) + " de trabajo en el calendario" : ""; } },
+  ];
+
   /* Mente Despierta: en qué día del plan estás.
      - Cada día marcado (cualquier tarea) mantiene viva la racha.
      - Si pasan más de HUECO días seguidos sin marcar nada, vuelves al día 1.
@@ -248,5 +283,5 @@ const Vida = (() => {
     return { inicio, dia, semana, tope, reinicio, ultimo, margen, hecho: marcado(days[k]) };
   }
 
-  return { modo, conectar, desconectar, estadoNube: () => estadoNube, REPO, MENTE_TOPE, MENTE_HUECO, tramoMente, pad, clave, fecha, hoy, sumar, dias, esc, bonita, relativa, cargar, guardar, cargarTodo, aviso, resumenDia, nombreEntreno, ENTRENOS };
+  return { RETOS, horas, fmtHoras, modo, conectar, desconectar, estadoNube: () => estadoNube, REPO, MENTE_TOPE, MENTE_HUECO, tramoMente, pad, clave, fecha, hoy, sumar, dias, esc, bonita, relativa, cargar, guardar, cargarTodo, aviso, resumenDia, nombreEntreno, ENTRENOS };
 })();

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi vida</title>
+<link rel="stylesheet" href="../../diseno/base.css">
+<style>
+.anio-nav { display: flex; align-items: center; gap: var(--e-2); }
+.anio-nav h2 { flex: 1; font: 700 var(--t-titulo)/1.2 var(--letra-titulos); font-variant-numeric: tabular-nums; }
+.flecha { width: var(--fila); height: var(--fila); border: 0; border-radius: 50%; background: var(--relleno); color: var(--acento); font-size: 22px; cursor: pointer; }
+.flecha:disabled { opacity: .35; cursor: default; }
+
+/* Una tarjeta por reto: cabecera con cifras y la rejilla del año (una fila por mes) */
+.reto { display: grid; gap: var(--e-3); padding: var(--e-4) var(--e-3); }
+.reto-cab { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-3); padding: 0 var(--e-1); }
+.reto-cab h3 { display: flex; align-items: center; gap: var(--e-2); margin: 0; font-size: var(--t-cuerpo); font-weight: 600; }
+.reto-cab h3 i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.reto-cab .total { font: 700 22px/1 var(--letra-titulos); font-variant-numeric: tabular-nums; color: var(--c); }
+.reto-cab .total small { font-size: var(--t-pie); font-weight: 500; color: var(--texto-2); }
+.rachas { display: flex; gap: var(--e-4); padding: 0 var(--e-1); font-size: var(--t-pie); color: var(--texto-2); }
+.rachas b { color: var(--texto); font-variant-numeric: tabular-nums; }
+
+.anio { display: grid; grid-template-columns: 14px repeat(31, minmax(0, 1fr)); gap: 2px; }
+.anio .mes { font-size: 9px; line-height: 1; color: var(--texto-3); display: grid; place-items: center start; text-transform: uppercase; }
+.dia {
+  aspect-ratio: 1; border: 0; padding: 0; border-radius: 2px; cursor: pointer;
+  background: var(--relleno);
+}
+.dia.si { background: var(--c); }
+.dia.futuro { background: transparent; box-shadow: inset 0 0 0 1px var(--linea-suave); cursor: default; }
+.dia.no-existe { visibility: hidden; }
+.dia.hoy { box-shadow: 0 0 0 1.5px var(--texto); }
+.dia[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--acento); position: relative; z-index: 1; }
+@media (min-width: 560px) { .anio { gap: 3px; } .dia { border-radius: 3px; } .anio .mes { font-size: 10px; } }
+
+/* El día elegido */
+.dia-nav { display: flex; align-items: center; gap: var(--e-2); }
+.dia-nav p { flex: 1; margin: 0; }
+.dia-nav p::first-letter { text-transform: uppercase; }
+.marcar { flex: none; min-height: 34px; padding: 0 14px; border: 0; border-radius: 17px; background: var(--relleno); color: var(--acento); font: inherit; font-size: var(--t-pie); font-weight: 600; cursor: pointer; }
+.marcar[aria-pressed="true"] { background: var(--c); color: #fff; }
+.no { color: var(--texto-2); }
+</style>
+</head>
+<body>
+<main class="pantalla">
+  <header>
+    <p class="antetitulo">Tus retos, día a día</p>
+    <h1 class="titulo-grande">Mi vida</h1>
+  </header>
+
+  <section class="grupo" aria-labelledby="t-dia">
+    <div class="dia-nav">
+      <p class="antetitulo" id="t-dia"></p>
+      <button class="flecha" id="dia-antes" type="button" aria-label="Día anterior">‹</button>
+      <button class="flecha" id="dia-despues" type="button" aria-label="Día siguiente">›</button>
+    </div>
+    <ul class="lista" id="detalle"></ul>
+  </section>
+
+  <div class="anio-nav">
+    <h2 id="anio"></h2>
+    <button class="flecha" id="antes" type="button" aria-label="Año anterior">‹</button>
+    <button class="flecha" id="despues" type="button" aria-label="Año siguiente">›</button>
+  </div>
+
+  <div id="retos" class="grupo"></div>
+</main>
+
+<script src="../comun.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const MESES = ["E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+const TIC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+
+let todo = {};
+let anio = new Date().getFullYear();
+let elegido = Vida.hoy();
+
+const diasDelAnio = a => { const out = []; for (let d = new Date(a, 0, 1); d.getFullYear() === a; d.setDate(d.getDate() + 1)) out.push(Vida.clave(d)); return out; };
+
+/* Cifras de un reto en el año: total, racha actual y mejor racha */
+function cifras(reto, a) {
+  const hoy = Vida.hoy();
+  let total = 0, mejor = 0, seguidos = 0;
+  for (const k of diasDelAnio(a)) {
+    if (k > hoy) break;
+    if (reto.hecho(todo, k)) { total++; seguidos++; mejor = Math.max(mejor, seguidos); } else seguidos = 0;
+  }
+  // Racha actual: hasta hoy (si hoy aún no lo has hecho, cuenta hasta ayer)
+  let racha = 0, k = reto.hecho(todo, hoy) ? hoy : Vida.sumar(hoy, -1);
+  while (reto.hecho(todo, k)) { racha++; k = Vida.sumar(k, -1); }
+  const pasados = a < Number(hoy.slice(0, 4)) ? diasDelAnio(a).length : a > Number(hoy.slice(0, 4)) ? 0 : Vida.dias(`${a}-01-01`, hoy) + 1;
+  return { total, mejor, racha, pasados };
+}
+
+function pintarRetos() {
+  const hoy = Vida.hoy();
+  $("anio").textContent = anio;
+  $("despues").disabled = anio >= Number(hoy.slice(0, 4));
+  $("retos").innerHTML = Vida.RETOS.map(r => {
+    const c = cifras(r, anio), celdas = [];
+    for (let m = 0; m < 12; m++) {
+      celdas.push(`<span class="mes" aria-hidden="true">${MESES[m]}</span>`);
+      const ultimo = new Date(anio, m + 1, 0).getDate();
+      for (let d = 1; d <= 31; d++) {
+        if (d > ultimo) { celdas.push(`<span class="dia no-existe"></span>`); continue; }
+        const k = `${anio}-${Vida.pad(m + 1)}-${Vida.pad(d)}`, futuro = k > hoy, si = !futuro && r.hecho(todo, k);
+        const cls = ["dia", si ? "si" : "", futuro ? "futuro" : "", k === hoy ? "hoy" : ""].join(" ");
+        celdas.push(futuro ? `<span class="${cls}"></span>`
+          : `<button class="${cls}" type="button" data-k="${k}" aria-pressed="${k === elegido}" aria-label="${Vida.esc(Vida.bonita(k))}: ${si ? "cumplido" : "no cumplido"}"></button>`);
+      }
+    }
+    return `<section class="tarjeta reto" style="--c:${r.color}" aria-label="${Vida.esc(r.nombre)}">
+      <div class="reto-cab"><h3><i aria-hidden="true"></i>${Vida.esc(r.nombre)}</h3>
+        <span class="total">${c.total}<small> / ${c.pasados} días</small></span></div>
+      <div class="anio">${celdas.join("")}</div>
+      <div class="rachas"><span>Racha actual <b>${c.racha}</b></span><span>Mejor racha del año <b>${c.mejor}</b></span></div>
+    </section>`;
+  }).join("");
+}
+
+function pintarDia() {
+  const hoy = Vida.hoy();
+  $("t-dia").textContent = elegido === hoy ? "Hoy, " + Vida.bonita(elegido, { day: "numeric", month: "long" }) : Vida.bonita(elegido, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  $("dia-despues").disabled = elegido >= hoy;
+  $("detalle").innerHTML = Vida.RETOS.map(r => {
+    const si = r.hecho(todo, elegido), det = r.detalle?.(todo, elegido) || "";
+    let derecha = `<span class="fila-valor ${si ? "" : "no"}">${si ? "Hecho" : "—"}</span>`;
+    // Retos que se pueden marcar a mano (si no se cumplen ya solos por el calendario)
+    if (r.manual && !r.automatico?.(todo, elegido)) {
+      const marcado = !!todo.vida?.manual?.[r.id]?.[elegido];
+      derecha = `<button class="marcar" type="button" data-reto="${r.id}" aria-pressed="${marcado}">${marcado ? "Hecho ✓" : "Marcar hecho"}</button>`;
+    }
+    return `<li class="fila" style="--sangria:58px;--c:${r.color}"><span class="glifo" style="--c:${si ? r.color : "var(--texto-3)"}" aria-hidden="true">${si ? TIC : ""}</span>
+      <span class="fila-texto"><span>${Vida.esc(r.nombre)}</span>${det ? `<small>${Vida.esc(det)}</small>` : ""}</span>${derecha}</li>`;
+  }).join("");
+}
+const pintar = () => { pintarDia(); pintarRetos(); };
+
+function marcar(id) {
+  const v = todo.vida = todo.vida || {};
+  const m = (v.manual ??= {})[id] ??= {};
+  if (m[elegido]) delete m[elegido]; else m[elegido] = true;
+  Vida.guardar("vida", v, () => Vida.aviso("No se ha podido guardar en el ordenador"));
+  pintar();
+}
+
+$("retos").addEventListener("click", e => {
+  const b = e.target.closest("button[data-k]");
+  if (!b) return;
+  elegido = b.dataset.k; pintar();
+  $("t-dia").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+});
+$("detalle").addEventListener("click", e => { const b = e.target.closest("[data-reto]"); if (b) marcar(b.dataset.reto); });
+const moverDia = n => { const k = Vida.sumar(elegido, n); if (k > Vida.hoy()) return; elegido = k; if (Number(k.slice(0, 4)) !== anio) anio = Number(k.slice(0, 4)); pintar(); };
+$("dia-antes").onclick = () => moverDia(-1);
+$("dia-despues").onclick = () => moverDia(1);
+$("antes").onclick = () => { anio--; pintarRetos(); };
+$("despues").onclick = () => { anio++; pintarRetos(); };
+
+async function cargar() { todo = await Vida.cargarTodo(); pintar(); }
+// El portal avisa cuando vuelves a esta app, para que se vea lo último apuntado en las demás
+addEventListener("message", e => { if (e.data === "vida:refrescar") cargar(); });
+addEventListener("focus", cargar);
+pintar(); cargar();
+</script>
+</body>
+</html>

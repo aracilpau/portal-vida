@@ -89,6 +89,7 @@ body.en-app .inicio { transform: scale(.92); filter: blur(6px); opacity: .6; }
 .ico.calendario .dsem { font-size: 11px; font-weight: 600; color: #FF3B30; text-transform: capitalize; line-height: 1; }
 .ico.calendario .dnum { font: 300 34px/1 var(--letra-titulos); letter-spacing: -.03em; }
 .ico.global { background: #fff; }
+.ico.vida { background: #1C1C1E; }
 
 .relleno { flex: 1; }
 .dock {
@@ -194,6 +195,7 @@ if (location.protocol === "file:") {
     <nav class="dock" aria-label="Calendarios">
       <button class="app" type="button" data-abrir="calendario" aria-label="Calendario"><span class="ico calendario"><span class="dsem" id="ico-dsem"></span><span class="dnum" id="ico-dnum"></span></span><span class="nombre">Calendario</span></button>
       <button class="app" type="button" data-abrir="global" aria-label="Mi día"><span class="ico global"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.6" fill="#FF9500"/><circle cx="16" cy="8" r="3.6" fill="#5856D6"/><circle cx="8" cy="16" r="3.6" fill="#34C759"/><circle cx="16" cy="16" r="3.6" fill="#FF2D55"/></svg></span><span class="nombre">Mi día</span></button>
+      <button class="app" type="button" data-abrir="vida" aria-label="Mi vida"><span class="ico vida"><svg viewBox="0 0 24 24"><g fill="#34C759"><rect x="3" y="3" width="4.5" height="4.5" rx="1"/><rect x="9.75" y="9.75" width="4.5" height="4.5" rx="1"/><rect x="16.5" y="3" width="4.5" height="4.5" rx="1"/></g><g fill="#5856D6"><rect x="9.75" y="3" width="4.5" height="4.5" rx="1"/><rect x="3" y="16.5" width="4.5" height="4.5" rx="1"/></g><g fill="#FF9500"><rect x="3" y="9.75" width="4.5" height="4.5" rx="1"/><rect x="16.5" y="16.5" width="4.5" height="4.5" rx="1"/></g><g fill="#3A3A3C"><rect x="16.5" y="9.75" width="4.5" height="4.5" rx="1"/><rect x="9.75" y="16.5" width="4.5" height="4.5" rx="1"/></g></svg></span><span class="nombre">Mi vida</span></button>
     </nav>
   </div>
 </main>
@@ -238,6 +240,7 @@ const APPS = {
   mente:      { nombre: "Mente Despierta", src: "apps/mente/index.html" },
   entreno:    { nombre: "Entreno", src: "apps/entreno/index.html" },
   global:     { nombre: "Mi día", src: "apps/global/index.html" },
+  vida:       { nombre: "Mi vida", src: "apps/vida/index.html" },
 };
 const marcos = {};
 let abierta = null, origen = null, errorCal = null;
@@ -366,7 +369,7 @@ function abrir(id, desde) {
   v.hidden = false; abierta = id;
   document.body.classList.add("en-app");
   $("inicio").inert = true;
-  if (id === "global") try { f.contentWindow?.postMessage("vida:refrescar", "*"); } catch {}
+  if (id === "global" || id === "vida") try { f.contentWindow?.postMessage("vida:refrescar", "*"); } catch {}
   if (!yaAbierta) animar(v, desde, false);
   origen = desde;
   setTimeout(() => $("volver").focus({ preventScroll: true }), 50);

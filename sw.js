@@ -2,12 +2,12 @@
    conexión. Primero responde con lo guardado y, por detrás, se trae lo nuevo:
    los cambios se ven la siguiente vez que abras la app.
    El Organizador (apps/organizador/) tiene su propio service worker. */
-const VERSION = "vida-2";
+const VERSION = "vida-3";
 const BASICO = [
   "./", "index.html", "manifest.webmanifest", "diseno/base.css",
   "iconos/icono-180.png", "iconos/icono-192.png", "iconos/icono-512.png",
   "apps/comun.js", "apps/recetas/index.html", "apps/mente/index.html",
-  "apps/entreno/index.html", "apps/global/index.html",
+  "apps/entreno/index.html", "apps/global/index.html", "apps/vida/index.html",
 ];
 
 self.addEventListener("install", e => {
