@@ -333,13 +333,13 @@ async function prepararCalendario(f) {
   espera.innerHTML = `<span class="girando"></span><strong>Abriendo tu calendario…</strong><span>Es tu Organizador de siempre, el del fondo de pantalla.</span>`;
   $("marcos").append(espera);
   f.hidden = true; f._espera = espera;
-  // En el móvil no hay servidor: se abre la copia del Organizador que va dentro del portal
-  // y guarda su agenda en el propio teléfono.
+  // En el móvil no hay servidor: se abre la vista de solo lectura de la agenda del PC
+  // (apps/agenda/, con datos/agenda.json que llega por la nube).
   let e;
   try { const r = await fetch("api/organizador", { cache: "no-store" }); if (!r.ok) throw 0; e = await r.json(); }
   catch {
-    espera.innerHTML = `<strong>El calendario llegará pronto al móvil</strong><span>De momento, míralo en el PC.</span>`;
-    delete marcos.calendario; f.remove(); errorCal = espera; return;
+    f.src = "apps/agenda/index.html"; f.hidden = abierta !== "calendario"; espera.remove(); f._espera = null;
+    return;
   }
   try {
     if (!e.encendido) {
@@ -369,7 +369,7 @@ function abrir(id, desde) {
   v.hidden = false; abierta = id;
   document.body.classList.add("en-app");
   $("inicio").inert = true;
-  if (id === "global" || id === "vida") try { f.contentWindow?.postMessage("vida:refrescar", "*"); } catch {}
+  if (id === "global" || id === "vida" || id === "calendario") try { f.contentWindow?.postMessage("vida:refrescar", "*"); } catch {}
   if (!yaAbierta) animar(v, desde, false);
   origen = desde;
   setTimeout(() => $("volver").focus({ preventScroll: true }), 50);

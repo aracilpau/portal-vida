@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calendario</title>
+<link rel="stylesheet" href="../../diseno/base.css">
+<style>
+/* Calendario del móvil: solo lectura de la agenda del PC (datos/agenda.json, vía la nube). */
+.mes-nav { display: flex; align-items: center; gap: var(--e-2); }
+.mes-nav h2 { flex: 1; font: 700 var(--t-titulo)/1.2 var(--letra-titulos); }
+.mes-nav h2::first-letter { text-transform: uppercase; }
+.flecha { width: var(--fila); height: var(--fila); border: 0; border-radius: 50%; background: var(--relleno); color: var(--acento); font-size: 22px; cursor: pointer; }
+.hoy-btn { border: 0; background: none; color: var(--acento); font-size: var(--t-cuerpo, 17px); cursor: pointer; padding: 0 var(--e-2); }
+
+.semana { display: grid; grid-template-columns: repeat(7, 1fr); background: var(--tarjeta); border-radius: var(--radio-tarjeta); padding: var(--e-2); }
+.dia { border: 0; background: none; border-radius: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0 8px; color: var(--texto); }
+.dia .dsem { font-size: var(--t-mini); font-weight: 600; color: var(--texto-2); text-transform: uppercase; }
+.dia .num { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; font-size: 18px; font-variant-numeric: tabular-nums; }
+.dia.hoy .num { color: var(--app-calendario); font-weight: 700; }
+.dia[aria-pressed="true"] .num { background: var(--app-calendario); color: #fff; font-weight: 600; }
+.dia .puntos { display: flex; gap: 2px; min-height: 6px; }
+.punto { width: 6px; height: 6px; border-radius: 50%; background: var(--c); flex: none; }
+
+.bloques { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-2); }
+.bloque { display: grid; grid-template-columns: 52px 4px 1fr; gap: var(--e-3); align-items: stretch; background: var(--tarjeta); border-radius: 14px; padding: var(--e-3); }
+.bloque .horas { display: flex; flex-direction: column; font-size: var(--t-pie); font-variant-numeric: tabular-nums; }
+.bloque .horas b { font-weight: 600; font-size: 15px; }
+.bloque .horas span { color: var(--texto-2); }
+.bloque .barra { border-radius: 2px; background: var(--c); }
+.bloque .que { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
+.bloque .que strong { font-weight: 600; overflow-wrap: anywhere; }
+.bloque .que small { color: var(--texto-2); font-size: var(--t-pie); }
+.bloque.pasado { opacity: .5; }
+.bloque.ahora { box-shadow: inset 0 0 0 2px var(--c); }
+.bloque.ahora .que small::after { content: " · ahora"; color: var(--c); font-weight: 600; }
+.vacio { color: var(--texto-2); text-align: center; padding: var(--e-5) 0; }
+
+.horas-cat { display: flex; flex-wrap: wrap; gap: var(--e-2) var(--e-4); font-size: var(--t-pie); color: var(--texto-2); }
+.horas-cat span { display: inline-flex; align-items: center; gap: 6px; }
+.horas-cat b { color: var(--texto); font-weight: 600; }
+.nota { font-size: var(--t-mini); color: var(--texto-3); text-align: center; }
+</style>
+</head>
+<body>
+<main class="pantalla">
+  <header>
+    <p class="antetitulo">Tu agenda del PC</p>
+    <h1 class="titulo-grande">Calendario</h1>
+  </header>
+
+  <div class="mes-nav">
+    <h2 id="mes"></h2>
+    <button class="hoy-btn" id="ir-hoy" type="button">Hoy</button>
+    <button class="flecha" id="antes" type="button" aria-label="Semana anterior">‹</button>
+    <button class="flecha" id="despues" type="button" aria-label="Semana siguiente">›</button>
+  </div>
+
+  <div class="semana" id="semana"></div>
+
+  <section class="grupo" aria-labelledby="t-dia">
+    <p class="antetitulo" id="t-dia"></p>
+    <ul class="bloques" id="bloques"></ul>
+    <div class="horas-cat" id="horas-cat"></div>
+  </section>
+
+  <p class="nota">Solo para consultar. Los bloques se apuntan en el Organizador del PC y llegan aquí por la nube.</p>
+</main>
+
+<script src="../comun.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const DSEM = ["L", "M", "X", "J", "V", "S", "D"];
+
+let todo = {};
+let elegido = Vida.hoy();
+
+const lunes = k => Vida.sumar(k, -((Vida.fecha(k).getDay() + 6) % 7));
+const min = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+
+/* Bloques por día, ordenados por hora: { "2026-12-01": [{ini, fin, cat, titulo, color}] } */
+let porDia = {};
+function indexar() {
+  porDia = {};
+  const ag = todo.agenda;
+  if (!ag?.bloques) return;
+  for (const [dia, ini, fin, cat, titulo, color] of ag.bloques)
+    (porDia[dia] ??= []).push({ ini, fin, cat, titulo, color: color || ag.categorias?.[cat] || "var(--texto-3)" });
+  for (const d in porDia) porDia[d].sort((a, b) => a.ini.localeCompare(b.ini));
+}
+
+function pintarSemana() {
+  const l = lunes(elegido), hoy = Vida.hoy();
+  $("mes").textContent = Vida.fecha(Vida.sumar(l, 3)).toLocaleDateString("es-ES", { month: "long", year: "numeric" });
+  $("semana").innerHTML = DSEM.map((ds, i) => {
+    const k = Vida.sumar(l, i);
+    const cats = [...new Set((porDia[k] || []).map(b => b.color))].slice(0, 4);
+    return `<button class="dia ${k === hoy ? "hoy" : ""}" type="button" data-k="${k}" aria-pressed="${k === elegido}" aria-label="${Vida.esc(Vida.bonita(k))}">
+      <span class="dsem">${ds}</span><span class="num">${Number(k.slice(8))}</span>
+      <span class="puntos">${cats.map(c => `<i class="punto" style="--c:${c}"></i>`).join("")}</span></button>`;
+  }).join("");
+}
+
+function pintarDia() {
+  const hoy = Vida.hoy(), ahora = new Date(), mAhora = ahora.getHours() * 60 + ahora.getMinutes();
+  const rel = Vida.relativa(elegido);
+  $("t-dia").textContent = ["Hoy", "Ayer", "Mañana"].includes(rel) ? rel + ", " + Vida.bonita(elegido, { day: "numeric", month: "long" }) : Vida.bonita(elegido);
+  const bloques = porDia[elegido] || [];
+  if (!todo.agenda?.bloques) {
+    $("bloques").innerHTML = `<li class="vacio">Aún no ha llegado la agenda del PC. Enciende el portal en el ordenador (Abrir Portal Vida.bat) para que la suba a la nube.</li>`;
+  } else if (!bloques.length) {
+    $("bloques").innerHTML = `<li class="vacio">Nada apuntado este día.</li>`;
+  } else {
+    $("bloques").innerHTML = bloques.map(b => {
+      const pasado = elegido < hoy || (elegido === hoy && min(b.fin) <= mAhora);
+      const enCurso = elegido === hoy && min(b.ini) <= mAhora && mAhora < min(b.fin);
+      return `<li class="bloque ${pasado ? "pasado" : ""} ${enCurso ? "ahora" : ""}" style="--c:${b.color}">
+        <span class="horas"><b>${b.ini}</b><span>${b.fin}</span></span><span class="barra" aria-hidden="true"></span>
+        <span class="que"><strong>${Vida.esc(b.titulo || b.cat)}</strong>${b.titulo && b.titulo !== b.cat ? `<small>${Vida.esc(b.cat)}</small>` : ""}</span></li>`;
+    }).join("");
+  }
+  // Horas por categoría del día (sin contar dos veces lo que se solapa)
+  const cats = [...new Set(bloques.map(b => b.cat))];
+  $("horas-cat").innerHTML = cats.map(c => {
+    const color = todo.agenda?.categorias?.[c] || bloques.find(b => b.cat === c).color;
+    return `<span><i class="punto" style="--c:${color}"></i>${Vida.esc(c)} <b>${Vida.fmtHoras(Vida.horas(todo, elegido, c))}</b></span>`;
+  }).join("");
+}
+
+const pintar = () => { pintarSemana(); pintarDia(); };
+
+$("semana").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) { elegido = b.dataset.k; pintar(); } });
+$("antes").onclick = () => { elegido = Vida.sumar(elegido, -7); pintar(); };
+$("despues").onclick = () => { elegido = Vida.sumar(elegido, 7); pintar(); };
+$("ir-hoy").onclick = () => { elegido = Vida.hoy(); pintar(); };
+
+// Deslizar a los lados cambia de día
+let x0 = null;
+$("bloques").addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+$("bloques").addEventListener("touchend", e => {
+  if (x0 === null) return;
+  const dx = e.changedTouches[0].clientX - x0; x0 = null;
+  if (Math.abs(dx) > 60) { elegido = Vida.sumar(elegido, dx < 0 ? 1 : -1); pintar(); }
+});
+
+async function cargar() { todo = await Vida.cargarTodo(); indexar(); pintar(); }
+addEventListener("message", e => { if (e.data === "vida:refrescar") cargar(); });
+addEventListener("focus", cargar);
+setInterval(pintarDia, 60000); // para que «ahora» avance
+pintar(); cargar();
+</script>
+</body>
+</html>
